@@ -16,17 +16,12 @@ minute with no cold-cache cost worth keeping it here. [`check.yml`](../.github/w
 gates any ref by hand, with the same toolchain
 ([`actions/toolchain`](../.github/actions/toolchain/action.yml)).
 
-## Two histories
+## One history
 
-GitHub never sees this checkout's `main`. Rewriting it would fork it on every machine labsync keeps
-in step (a diverged main checkout is a refusal there), and its v0.1.0 to v0.6.0 tags pin a web half
-whose tags before v1.14.0 are not public. So `main` and those tags stay local and on the private
-mirror; the public history is the local branch `public`: one commit per release holding exactly its
-tag's tree, the first with no parent. `publish.sh` makes it with `git commit-tree` and pushes it as
-GitHub's `main` and as the tag there; the local tag stays on its `main` commit.
-
-`main` has no upstream, so `partlab push` holds this checkout. Never `git push origin main` or an
-old tag.
+`main` tracks GitHub's `main`, so every commit on it goes public with the next `partlab push`. The
+v0.1.0 to v0.7.0 tags pinned a web half whose tags before v1.14.0 are not public; on 2026-12-23
+`main` moved onto the squashed public history (0.7.1 as its root) and the old one, with those tags,
+went to the archived private repository `partwright/design-system-mobile`.
 
 ## LFS
 
@@ -61,9 +56,9 @@ source.
    never moves.
 4. `scripts/publish.sh X.Y.Z`: refuses a dirty tree, another branch, a version or CHANGELOG section
    the tag lacks, a tag without `LICENSE`, a privacy hit, an origin other than
-   `partwright/ds-mobile`, an upstream on `main`, a GitHub tag on another commit, or an existing
-   release. It moves `public`, pushes the LFS objects, then GitHub's `main` and the tag atomically,
-   and prints the release run to watch.
+   `partwright/ds-mobile`, a GitHub tag on another commit, or an existing release. It pushes the LFS
+   objects, then GitHub's `main` up to the tag's commit and the tag atomically, and prints the
+   release run to watch.
 5. A release run that failed outside the tree (a flake, an outage): `gh run rerun`. A cause in the
    tree: the next version.
 6. Each app moves its `tag` when someone works in it.

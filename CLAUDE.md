@@ -63,8 +63,8 @@ both halves: [the group's CLAUDE.md](../CLAUDE.md).
   tiers over this history before every release. A bundled face or icon is named in `NOTICE` with its
   licence.
 - **Releases** are built by CI: `scripts/publish.sh` pushes the tag, and `release.yml` gates and
-  releases it with `scripts/release.sh` ([docs/releasing.md](docs/releasing.md)). GitHub gets one
-  commit per release on `public`, never `main`, which has no upstream.
+  releases it with `scripts/release.sh` ([docs/releasing.md](docs/releasing.md)). `main` tracks
+  GitHub's `main`: every commit goes public with the next push.
 - Commits: `ds-mobile: <imperative>`, explicit paths; push only when the owner asks.
 
 ## Docs
