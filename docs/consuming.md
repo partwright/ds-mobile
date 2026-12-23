@@ -1,0 +1,86 @@
+# Building an app on this
+
+## Taking it
+
+An app copies [`scripts/vendor-ds-mobile.sh`](../scripts/vendor-ds-mobile.sh) into its own
+`scripts/` unchanged and runs it before its build. It puts this half at `vendor/ds-mobile`, the web
+half it pins at `vendor/ds-mobile/vendor/design-system`; the app's `settings.gradle.kts` says
+`includeBuild("vendor/ds-mobile")` and its module depends on `ink.partwright:ds`, which Gradle
+substitutes with `:ds` of the included build. One pin per app, as the rules ask: the web half comes
+with the mobile one, never beside it.
+
+- **Pinned**: `tag = "vX.Y.Z"` in the app's `ds-mobile.toml`. The script clones that tag once per
+  machine into `~/.cache/ds-mobile/<tag>/`, from the checkout up the tree when it holds the tag,
+  else `DS_MOBILE_GIT`, by default this public repository; inside the clone it runs this half's
+  `vendor-ds.sh`, passing the web checkout, or the web half's public repository, as `DS_GIT`, since
+  the clone sits outside the lab. A local tag works the moment it is cut.
+- **Live**: no `tag`; the link goes to the checkout up the tree, for changing the style and an app
+  together.
+- **`--copy`**: files to commit, for anketa, shared outside the lab and built on Windows too. Making
+  the copy needs node; building it takes a JDK and the Android SDK. It holds the sources of `:ds`
+  and `:lint` and the faces, about 50 files and 0.9 MB, with the themes written as Kotlin in
+  `ds/src/tokens/`, where the build finds them and runs no emitter. A second run replaces it whole:
+  nothing is edited there. It reads the SDK's path from the app's `local.properties`.
+
+## What an app sets
+
+- **Toolchain**: this half's catalog, Kotlin 2.5.0, AGP inside 8.8.2 to 9.4.1, Gradle 9.9.4;
+  `scripts/versions.py --app <name>` in the app's gate holds it there. The Compose BOM whose
+  foundation is the catalog's `androidx-compose`, 2026.12.00 for 1.13.1;
+  `scripts/compose.py --app <name>` after vendoring holds every module of the app to it.
+- **compileSdk 37.1**: androidx.compose 1.13, which Compose Multiplatform 1.13 resolves to on
+  Android, fails the AAR metadata check below it. `compileSdk { version = release(37) {
+  minorApiLevel = 1 } }`.
+- **Its own themes, in a copy**: `--copy` writes them too, for the app to commit, from `themes/` and
+  two lines of `ds-mobile.toml`: `themes_package = "<app>.themes"` and `themes_out`, a directory
+  under a source folder. After an edit in `themes/`, run it again.
+- **Its own themes, with a link**: an `Exec` task running
+  `vendor/ds-mobile/vendor/design-system/bin/ds.js tokens --kotlin` with `--themes
+  themes --package <app>.themes --out <generated dir>`, the dir added to the source set. Outside
+  `ds.tokens` the emitter writes no `Tokens.kt` and imports the library's types, so
+  `DsTheme(::track, MyTheme)` takes the app's theme. The spike app in
+  `.cache/ds-mobile/verify/spike-app` of the lab is the worked example.
+- **Analytics**: `DsTheme(::track, theme, scheme, density)`, the app's `track(event, properties)`;
+  an app without one passes `{ _, _ -> }`, and a `DsTheme` inside another passes its own. Each
+  widget takes its `event` after its other required parameters: a constant, never a label or data.
+  The property keys are `Tracked`'s constants.
+- **Privacy, the hard rule**: no event and no property carries what a person typed, its length, or
+  an option's label or value. A pick is its index, a check its new state, a step its direction, an
+  edit only that it happened. The library keeps it in the properties; the app keeps it in the names.
+- **Density**: `DsTheme`'s `density`, a `DsDensity` the app asks for at first run, starting from
+  `NORMAL`, and keeps in its settings. It replaces the app's own text-size setting and any
+  `LinearDensity`. Every dp under `DsTheme` grows with it: layout constants are written at the dense
+  size.
+- **`DsWindow { }`** around the content of every `Popup` and `Dialog` of its own, or Android draws
+  it unscaled. An embedded Android `View` reads the system's density: size it through Compose.
+- **Taps**: `clickable`, `selectable` and `toggleable` invert by themselves. A fill goes after the
+  tap, `Modifier.clickable {}.background()`: one before it is covered by the press. A scrim that
+  closes something passes `indication = null`.
+- **Words that change in place**: a `Button`, `IconButton` or `Tag` that will say something else
+  lists it in `reserve`, and so does the `Settled` that replaces a button. An action that can be
+  undone happens at once, and its button becomes "Undo" this way.
+- **Messages fit a line**: an `error`, a detail or a progress has one line kept for it from the
+  start, so a short one moves nothing. A longer one pushes what is below: cut it short, or put the
+  rest behind a `Hint`. `Knob(canFail = false)` gives the line up where nothing can go wrong.
+- **A setting's words**: `description` in about 25 characters, which is what roomy holds on a 360 dp
+  phone; the rest behind a (?): `hint` is the text in a `CheckRow`, a `Hint(text, event)` in a
+  `Knob`.
+- **`whyDisabled` is words**, not a callback: a tap shows them, TalkBack reads them with the button.
+- **The way back** is `Back("settings_back") { }`, for the arrow and the system's back alike; a
+  second word is the arrow's test tag.
+- **A field's keyboard** is a `Keyboard`; `secret` picks the password one by itself.
+- **`IconButton` takes an `ImageVector`** of the app's own set (`vectorResource`), and its `name`.
+- **`Group`** takes rows of one kind: all are as high as the highest, so a knob among check rows
+  stretches them. Each root composable in it is a row.
+- **`Screen`** fills a bounded height, usually the whole window, and pads the system bars and the
+  keyboard itself: the activity calls `enableEdgeToEdge()`, and nothing around it scrolls. What its
+  `state` slot holds is read, never tapped.
+- **The lint**: `detektPlugins("ink.partwright:lint")` from the same included build: no
+  `Color(0x…)`, no `.dp` or `.sp` literal outside an UPPER_CASE layout constant, no
+  `androidx.compose.material` import, no literal `IconButton` word (or `reserve`) of more than two
+  words or ten letters; a string resource goes unchecked.
+
+## Releasing
+
+[releasing.md](releasing.md): the tag, pushed by `scripts/publish.sh`, and a prebuilt copy with
+`SHA256SUMS`, built by CI on that push.

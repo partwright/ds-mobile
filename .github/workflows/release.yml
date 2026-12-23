@@ -1,0 +1,40 @@
+# The GitHub release of a pushed tag (docs/releasing.md): scripts/release.sh refuses a version or
+# CHANGELOG section the tag lacks, runs the gate on macOS, where the goldens were recorded, and
+# makes an app's copy; the assets go up with that section as the notes. scripts/publish.sh pushes
+# the tag; nothing else here publishes.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      # The lab's layout, as check.yml; no token left in the checkout for the build to find.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: projects/design-system/ds-mobile
+          # The goldens the gate compares against.
+          lfs: true
+          persist-credentials: false
+      - run: git init -q .
+      - uses: ./projects/design-system/ds-mobile/.github/actions/toolchain
+      - name: Gate and build
+        working-directory: projects/design-system/ds-mobile
+        env:
+          # The web half at ds.toml's tag, cloned without credentials.
+          DS_GIT: https://github.com/partwright/ds-web.git
+        run: scripts/release.sh "${GITHUB_REF_NAME#v}" "$RUNNER_TEMP/release"
+      - name: Release
+        working-directory: ${{ runner.temp }}/release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md ./*.tar.gz SHA256SUMS

@@ -1,0 +1,273 @@
+package ds.widgets
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import ds.resources.Res
+import ds.resources.ds_less
+import ds.resources.ds_more
+import ds.theme.Ds
+import ds.theme.Tracked
+import ds.theme.dsContext
+import kotlinx.coroutines.flow.collectLatest
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The web's Input: one line inside a hairline box; [secret] hides it as typed; [onDone] is the
+ * keyboard's Done. [error] draws the box in the danger colour and says what is wrong on a line kept
+ * for it, the Knob's when there is one around: longer than a line, it pushes, so cut it short or put
+ * the rest behind a [Hint]. [event] reports an edit once, when the field is left, and nothing of
+ * the text.
+ */
+@Composable
+fun Field(
+    value: String,
+    onChange: (String) -> Unit,
+    event: String,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    secret: Boolean = false,
+    error: String? = null,
+    onDone: (() -> Unit)? = null,
+) = Field(value, onChange, event, modifier, placeholder, secret, error, onDone, Keyboard.PLAIN)
+
+/** What a [Field] asks the phone's keyboard to be laid out for, and its [secret] kind, which learns no word of it. */
+enum class Keyboard(internal val type: KeyboardType, internal val secret: KeyboardType = KeyboardType.Password) {
+    PLAIN(KeyboardType.Text),
+    EMAIL(KeyboardType.Email),
+    URI(KeyboardType.Uri),
+    NUMBER(KeyboardType.Number, KeyboardType.NumberPassword),
+}
+
+/**
+ * The same [Field] on a [keyboard] of its own. An overload and not a default: after [onDone] it
+ * would take the lambda behind the parentheses, which is [onDone]'s.
+ */
+@Composable
+fun Field(
+    value: String,
+    onChange: (String) -> Unit,
+    event: String,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    secret: Boolean = false,
+    error: String? = null,
+    onDone: (() -> Unit)? = null,
+    keyboard: Keyboard,
+) {
+    val ink = Ds.palette
+    val touches = remember { MutableInteractionSource() }
+    val edit = rememberEdit(event)
+    val failure = failure(error)
+    val note = remember { Spot() }
+    val shown = if (secret) PasswordVisualTransformation() else VisualTransformation.None
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) {
+        BasicTextField(
+            value,
+            { edit.begin(); onChange(it) },
+            Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) edit.end() }.says(failure).showsNote(touches, failure, note),
+            textStyle = Ds.type.value,
+            singleLine = true,
+            interactionSource = touches,
+            cursorBrush = SolidColor(ink.text),
+            visualTransformation = shown,
+            keyboardOptions = KeyboardOptions(
+                autoCorrectEnabled = if (secret) false else null,
+                keyboardType = if (secret) keyboard.secret else keyboard.type,
+                imeAction = if (onDone != null) ImeAction.Done else ImeAction.Unspecified,
+            ),
+            keyboardActions = KeyboardActions(onDone = onDone?.let { done -> { done() } }),
+        ) { text ->
+            val typing by touches.collectIsFocusedAsState()
+            Framed(typing, failure != null, Alignment.CenterStart) {
+                if (value.isEmpty()) Line(placeholder, ink.muted)
+                // The text field scrolls a long value and cannot cut it: left alone, its place is taken by one that can.
+                if (!typing && value.isNotEmpty()) Line(shown.filter(AnnotatedString(value)).text.text, ink.text, Modifier.clearAndSetSemantics {})
+                Box(Modifier.alpha(if (typing) 1f else 0f), propagateMinConstraints = true) { text() }
+            }
+        }
+        FieldNote(error, note)
+    }
+}
+
+/** One line of a field, cut to it: a placeholder, or a value the field says aloud itself. */
+@Composable
+private fun Line(text: String, color: Color, modifier: Modifier = Modifier) =
+    BasicText(text, modifier, Ds.type.value.copy(color = color), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+
+/**
+ * Brings the field into view with the note about its [failure], its own at [note] or its knob's:
+ * Compose brings the field alone. Asked again as the error or the keyboard comes.
+ */
+@Composable
+private fun Modifier.showsNote(touches: InteractionSource, failure: String?, note: Spot): Modifier {
+    val typing by touches.collectIsFocusedAsState()
+    val spot = LocalNoteLine.current?.spot ?: note
+    val keys = LocalKeyboard.current ?: WindowInsets.ime
+    val density = LocalDensity.current
+    val view = remember { BringIntoViewRequester() }
+    val field = remember { Spot() }
+    LaunchedEffect(typing, failure, spot, keys, density) {
+        if (!typing || failure == null) return@LaunchedEffect
+        snapshotFlow { keys.getBottom(density) }.collectLatest {
+            // The frame that draws the change, and the one after it, when what it covers is known.
+            repeat(2) { withFrameNanos {} }
+            val box = field.at?.takeIf { it.isAttached } ?: return@collectLatest
+            val said = spot.at?.takeIf { it.isAttached } ?: return@collectLatest
+            val below = box.localBoundingBoxOf(said, clipBounds = false).bottom
+            view.bringIntoView(Rect(0f, 0f, box.size.width.toFloat(), maxOf(below, box.size.height.toFloat())))
+        }
+    }
+    return marks(field).bringIntoViewRequester(view)
+}
+
+/** A field's edit from the first change to the field being left, reported as it ends. */
+private class Edit(private val report: () -> Unit) {
+    private var begun = false
+
+    fun begin() {
+        begun = true
+    }
+
+    fun end() {
+        if (!begun) return
+        begun = false
+        report()
+    }
+}
+
+@Composable
+private fun rememberEdit(event: String): Edit {
+    val track = dsContext().track
+    val name by rememberUpdatedState(event)
+    val edit = remember(track) { Edit { track(name, emptyMap()) } }
+    // A tap on a button leaves the focus here on Android, so the screen may close on an edit still open.
+    DisposableEffect(edit) { onDispose { edit.end() } }
+    return edit
+}
+
+/**
+ * A field's hairline box, inside the field: a tap anywhere in it lands in the text. While typed in,
+ * its edge is the ink and twice as thick, inwards, so nothing moves; an error keeps its colour.
+ */
+@Composable
+private fun Framed(typing: Boolean, failed: Boolean, align: Alignment, text: @Composable () -> Unit) {
+    val edge = if (typing && !failed) Ds.palette.text else controlEdge(failed)
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = CONTROL).border(Ds.theme.shape.hairline * (if (typing) TYPING else 1), edge, Ds.corner).padding(Ds.space.space2, Ds.space.space1),
+        contentAlignment = align,
+    ) { text() }
+}
+
+/**
+ * The web's Textarea: many lines inside a hairline box, in the small type, so a table or template
+ * reads whole; [placeholder], [error] and [event] as the Field's.
+ */
+@Composable
+fun Textarea(value: String, onChange: (String) -> Unit, event: String, modifier: Modifier = Modifier, error: String? = null, placeholder: String = "") {
+    val touches = remember { MutableInteractionSource() }
+    val edit = rememberEdit(event)
+    val failure = failure(error)
+    val note = remember { Spot() }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) {
+        BasicTextField(
+            value,
+            { edit.begin(); onChange(it) },
+            Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) edit.end() }.says(failure).showsNote(touches, failure, note),
+            textStyle = Ds.type.micro.copy(color = Ds.palette.text),
+            interactionSource = touches,
+            cursorBrush = SolidColor(Ds.palette.text),
+        ) { text ->
+            val typing by touches.collectIsFocusedAsState()
+            Framed(typing, failure != null, Alignment.TopStart) {
+                if (value.isEmpty()) BasicText(placeholder, style = Ds.type.micro)
+                text()
+            }
+        }
+        FieldNote(error, note)
+    }
+}
+
+/**
+ * A number in [range], one [step] per tap: the web's number Input, as phones lack its arrows. At an
+ * end of the range the button that would pass it is off. [event] reports a step with its direction,
+ * which ends the buttons' test tags too: `keep_up`, `keep_down`.
+ */
+@Composable
+fun Stepper(value: Int, range: IntRange, event: String, modifier: Modifier = Modifier, step: Int = 1, onChange: (Int) -> Unit) {
+    val hairline = Ds.theme.shape.hairline
+    val track = dsContext().track
+    val failure = failure()
+    val edge = controlEdge(failure != null)
+    val move = { direction: String, to: Int ->
+        track(event, mapOf(Tracked.DIRECTION to direction))
+        onChange(to.coerceIn(range))
+    }
+    Row(
+        modifier.height(CONTROL).says(failure).clip(Ds.corner).border(hairline, edge, Ds.corner),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepCell("-", stringResource(Res.string.ds_less), "${event}_${Tracked.DOWN}", value > range.first) { move(Tracked.DOWN, value - step) }
+        Box(Modifier.width(hairline).fillMaxHeight().background(edge))
+        BasicText("$value", Modifier.width(STEPPER_VALUE), style = Ds.type.value.copy(textAlign = TextAlign.Center), maxLines = 1)
+        Box(Modifier.width(hairline).fillMaxHeight().background(edge))
+        StepCell("+", stringResource(Res.string.ds_more), "${event}_${Tracked.UP}", value < range.last) { move(Tracked.UP, value + step) }
+    }
+}
+
+@Composable
+private fun StepCell(sign: String, name: String, tag: String, enabled: Boolean, onClick: () -> Unit) = Box(
+    Modifier.size(CONTROL).testTag(tag).clickable(enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = name },
+    contentAlignment = Alignment.Center,
+) { Steady(sign, Ds.type.value.copy(color = if (enabled) Ds.palette.text else Ds.palette.muted).chosen(enabled), Modifier.clearAndSetSemantics {}) }

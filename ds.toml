@@ -1,0 +1,3 @@
+# The web half this half builds on: scripts/vendor-ds.sh clones this tag, from the checkout up the
+# tree first. Without a tag it links that checkout live.
+tag = "v1.14.0"

@@ -1,0 +1,15 @@
+<resources>
+    <!-- The back arrow's spoken name; an app passes its own words. -->
+    <string name="ds_back">Back</string>
+    <!-- The step bar's place: the step's number, then how many. -->
+    <string name="ds_step_count">%1$d of %2$d</string>
+    <!-- The spoken name of a (?) mark, as the web's. -->
+    <string name="ds_hint">What it means</string>
+    <!-- A stepper's two buttons, whose signs are only drawn. -->
+    <string name="ds_less">Less</string>
+    <string name="ds_more">More</string>
+    <!-- A reordered row's handle, and the two moves TalkBack offers on it. -->
+    <string name="ds_drag">Drag to reorder</string>
+    <string name="ds_move_up">Move up</string>
+    <string name="ds_move_down">Move down</string>
+</resources>

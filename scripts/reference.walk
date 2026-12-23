@@ -1,0 +1,49 @@
+# Every group of :referenceAndroid by test tag: walk.py -s <emulator> --out <dir> run scripts/reference.walk
+# From any state: the walk starts at the first group.
+tap id:CHROME
+tap id:look
+tap id:look-mono-dark
+wait "Mono · dark · Chrome"
+tap id:B
+tap id:play-Tabs
+shot 2-dark-chrome
+tap id:INPUTS
+wait id:knob-short
+tap id:knob-short
+type hello
+# The keyboard covers the next field on a small screen.
+key KEYCODE_BACK
+tap id:knob-expected
+type XY
+key KEYCODE_BACK
+shot 3-inputs-typed
+tap id:CHOICES
+wait id:cell-0-2
+tap id:cell-0-2
+tap id:cell-1-0
+# The dropdown a small screen shows without scrolling, which walk.py cannot do.
+tap "Whenever the moon agrees"
+tap id:cell-2-0
+wait id:cell-1-0
+shot 4-choices
+tap id:ACTIONS
+wait id:play-Button
+tap id:play-Button
+shot 5-actions
+tap id:FEEDBACK
+wait id:play-Progress
+tap id:play-Progress
+shot 6-feedback
+tap id:TYPE
+wait LABEL
+shot 7-type
+tap id:SCREEN
+# Its own button is below the fold there too: Play runs the same backup.
+wait id:play-Screen
+tap id:play-Screen
+shot 9-screen
+tap id:look
+tap id:look-catppuccin-light
+wait "Catppuccin · light · Screen"
+shot 8-catppuccin-light
+crashes ink.partwright.ds.reference

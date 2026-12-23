@@ -1,0 +1,24 @@
+package ds.widgets
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.em
+import ds.theme.Ds
+
+/** The web's Rule: a hairline across the width, `lineSoft` unless a stronger seam is asked for. */
+@Composable
+fun Rule(modifier: Modifier = Modifier, color: Color = Ds.palette.lineSoft) =
+    Box(modifier.fillMaxWidth().height(Ds.theme.shape.hairline).background(color))
+
+/** The web's Label: uppercase, tracked, muted; its line no higher than the type, to stand close to what it names. */
+@Composable
+fun Label(text: String, modifier: Modifier = Modifier) =
+    BasicText(text.uppercase(), modifier, style = Ds.type.label.copy(lineHeight = LINE))
+
+private val LINE = 1.em

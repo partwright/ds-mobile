@@ -1,0 +1,35 @@
+# The gate on a fresh macOS runner, where the goldens were recorded, for any ref; started by hand.
+# A pushed tag is gated and released by release.yml (docs/releasing.md); this publishes nothing.
+name: check
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: the branch or tag to gate
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-15
+    steps:
+      # The lab's layout, so the vendor scripts find this checkout up the tree in live mode.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          path: projects/design-system/ds-mobile
+          # The goldens the gate compares against.
+          lfs: true
+          persist-credentials: false
+      - run: git init -q .
+      - uses: ./projects/design-system/ds-mobile/.github/actions/toolchain
+      - name: Gate
+        working-directory: projects/design-system/ds-mobile
+        env:
+          # The web half at ds.toml's tag, cloned without credentials.
+          DS_GIT: https://github.com/partwright/ds-web.git
+        run: ./check.sh

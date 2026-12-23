@@ -1,0 +1,18 @@
+// An init script for scripts/compose.py: every project's resolved Compose modules, per classpath.
+allprojects {
+    tasks.register("composeVersions") {
+        def classpaths = project.configurations.matching {
+            it.canBeResolved && (it.name.endsWith("CompileClasspath") || it.name.endsWith("RuntimeClasspath"))
+        }
+        doLast {
+            classpaths.each { c ->
+                c.incoming.resolutionResult.allComponents.each { comp ->
+                    def id = comp.moduleVersion
+                    if (id != null && (id.group.startsWith("androidx.compose.") || id.group.startsWith("org.jetbrains.compose."))) {
+                        println "compose-version ${project.path} ${c.name} ${id.group}:${id.name} ${id.version}"
+                    }
+                }
+            }
+        }
+    }
+}

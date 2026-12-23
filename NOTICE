@@ -1,0 +1,22 @@
+ds-mobile
+Licensed under the Apache License, Version 2.0 (LICENSE).
+
+This repository bundles third-party works under their own licences:
+
+- Inter, the static cuts in ds/src/commonMain/composeResources/font/inter_*.ttf.
+  Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter).
+  SIL Open Font License, Version 1.1: licenses/OFL-Inter.txt.
+
+- JetBrains Mono, the static cuts in ds/src/commonMain/composeResources/font/jetbrainsmono_*.ttf.
+  Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono).
+  SIL Open Font License, Version 1.1: licenses/OFL-JetBrainsMono.txt.
+
+- Material Symbols "arrow_back", in ds/src/commonMain/composeResources/drawable/ds_arrow_back.xml.
+  Copyright Google LLC (https://github.com/google/material-design-icons).
+  Apache License, Version 2.0.
+
+- The Gradle wrapper, gradlew and gradle/wrapper/gradle-wrapper.jar.
+  Copyright Gradle, Inc. (https://gradle.org). Apache License, Version 2.0.
+
+- The Catppuccin palette, whose colours the generated catppuccin theme carries.
+  Copyright (c) 2021 Catppuccin (https://github.com/catppuccin/catppuccin). MIT License.

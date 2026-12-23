@@ -1,0 +1,2 @@
+# The goldens: about 11 MB a consumer's build never reads; vendor-ds-mobile.sh clones without them.
+screenshots/*.png filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,29 @@
+# The lab's Android builds: the apps that take the mobile design system, and the convention plugins
+# they build with. Their Gradle version catalogs must agree on every library and plugin they share,
+# and their wrappers on Gradle, with this library's and with each other: scripts/versions.py checks
+# it, here and in each app's gate.
+#
+# [app.<lab project name>]
+# path = the app's directory, relative to the lab root
+# [app.<name>.override]
+# "<group:artifact, plugin id or gradle>" = "<the version this app keeps>"  # and the reason, beside it
+#
+# An override names the exact version, so a bump on either side fails until someone looks again.
+
+[app.coderote]
+path = "projects/mobile/coderote"
+
+[app.iconoclast]
+path = "projects/mobile/iconoclast"
+
+# Not an app: the convention plugins compile against the AGP and Kotlin the apps run.
+[app.android-build]
+path = "projects/mobile/android-build"
+
+[app.anketa]
+path = "projects/mobile/anketa"
+
+
+# Not an app: the sysroot library both coderote and anketa build into their APKs.
+[app.sysroot]
+path = "projects/mobile/sysroot"

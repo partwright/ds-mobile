@@ -1,0 +1,10 @@
+<resources>
+    <string name="ds_back">Назад</string>
+    <string name="ds_step_count">%1$d из %2$d</string>
+    <string name="ds_hint">Что это значит</string>
+    <string name="ds_less">Уменьшить</string>
+    <string name="ds_more">Увеличить</string>
+    <string name="ds_drag">Перетащить</string>
+    <string name="ds_move_up">Выше</string>
+    <string name="ds_move_down">Ниже</string>
+</resources>

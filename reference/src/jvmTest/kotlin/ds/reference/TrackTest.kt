@@ -1,0 +1,297 @@
+package ds.reference
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.DesktopComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Popup
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import ds.theme.DsTheme
+import ds.theme.DsWindow
+import ds.theme.Track
+import ds.theme.Tracked
+import ds.widgets.Back
+import ds.widgets.Button
+import ds.widgets.CheckRow
+import ds.widgets.Field
+import ds.widgets.Grip
+import ds.widgets.Hint
+import ds.widgets.IconButton
+import ds.widgets.Knob
+import ds.widgets.Reorder
+import ds.widgets.Screen
+import ds.widgets.Select
+import ds.widgets.Stepper
+import ds.widgets.Tabs
+import ds.widgets.Textarea
+import ds.widgets.TopBar
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** What each widget reports: one event per action, before the app's callback, and nothing personal. */
+@OptIn(ExperimentalTestApi::class)
+class TrackTest {
+    /** Everything said in order: the events, and [CALLBACK] wherever the app's own code ran. */
+    private val log = mutableListOf<Any>()
+    private val track: Track = { event, properties -> log += event to properties }
+    private fun ran() {
+        log += CALLBACK
+    }
+
+    private fun staged(content: @Composable () -> Unit, test: DesktopComposeUiTest.() -> Unit) = stage(track = track, content = content, test = test)
+
+    /** [act], then exactly [expected] since the last time. */
+    private fun DesktopComposeUiTest.says(vararg expected: Any, act: DesktopComposeUiTest.() -> Unit) {
+        log.clear()
+        act()
+        mainClock.advanceTimeBy(SETTLE_MS)
+        assertEquals(expected.toList(), log.toList())
+    }
+
+    private fun DesktopComposeUiTest.tap(tag: String) {
+        onNodeWithTag(tag).performClick()
+    }
+
+    /** The tag is on the field with its error line, the text inside it. */
+    private fun DesktopComposeUiTest.type(tag: String, text: String) {
+        onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(tag))).performTextInput(text)
+    }
+
+    @Test
+    fun aButtonReportsAPressAndATapWhileOff() = staged({
+        Column {
+            Button("Go", "go", Modifier.testTag("on")) { ran() }
+            Button("Go", "go", Modifier.testTag("off"), enabled = false, whyDisabled = "Later") { ran() }
+            Button("Go", "go", Modifier.testTag("mute"), enabled = false) { ran() }
+            Button("Go", "go", Modifier.testTag("busy"), busy = true) { ran() }
+            IconButton(Icons.share, "Share", "share", Modifier.testTag("icon")) { ran() }
+            IconButton(Icons.share, "Share", "share", Modifier.testTag("icon-off"), enabled = false, whyDisabled = "Later") { ran() }
+        }
+    }) {
+        says("go" to mapOf(Tracked.ENABLED to "true"), CALLBACK) { tap("on") }
+        says("go" to mapOf(Tracked.ENABLED to "false")) { tap("off") }
+        says { tap("mute") }
+        says { tap("busy") }
+        says("share" to mapOf(Tracked.ENABLED to "true"), CALLBACK) { tap("icon") }
+        says("share" to mapOf(Tracked.ENABLED to "false")) { tap("icon-off") }
+    }
+
+    @Test
+    fun aCheckRowReportsItsNewStateAndItsHintApart() = staged({
+        var on by remember { mutableStateOf(false) }
+        Column {
+            CheckRow("Wi-Fi", on, "wifi", Modifier.testTag("row"), hint = "Never on mobile data.") { ran(); on = !on }
+            CheckRow("Off", false, "off", Modifier.testTag("off"), enabled = false) { ran() }
+        }
+    }) {
+        says("wifi" to mapOf(Tracked.CHECKED to "true"), CALLBACK) { onNodeWithText("Wi-Fi").performClick() }
+        says("wifi" to mapOf(Tracked.CHECKED to "false"), CALLBACK) { onNodeWithText("Wi-Fi").performClick() }
+        says { tap("off") }
+        says("wifi" + Tracked.HINT to emptyMap<String, String>()) { onNodeWithContentDescription(HINT).performClick() }
+    }
+
+    @Test
+    fun aHintReportsItsOpeningAndNotItsClosing() = staged({
+        Knob("Name", hint = { Hint("Yours.", "name_hint") }) {}
+    }) {
+        val mark = onNodeWithContentDescription(HINT)
+        says("name_hint" to emptyMap<String, String>()) { mark.performSemanticsAction(SemanticsActions.Expand) }
+        says { mark.performSemanticsAction(SemanticsActions.Collapse) }
+        says("name_hint" to emptyMap<String, String>()) { mark.performClick() }
+    }
+
+    @Test
+    fun aChoiceReportsItsIndex() = staged({
+        Column {
+            Select(listOf("S", "M"), "S", { it }, "size") { ran() }
+            Select(Samples.months, Samples.months[0], { it }, "month", Modifier.testTag("months")) { ran() }
+            Tabs(listOf("General", "About"), "General", { it }, "page") { ran() }
+        }
+    }) {
+        says("size" to mapOf(Tracked.INDEX to "1"), CALLBACK) { tap("M") }
+        says { tap("months") }
+        // From a popup's window of its own.
+        says("month" to mapOf(Tracked.INDEX to "2"), CALLBACK) { tap("March") }
+        says("page" to mapOf(Tracked.INDEX to "1"), CALLBACK) { tap("About") }
+    }
+
+    @Test
+    fun aStepperReportsItsDirection() = staged({
+        var n by remember { mutableStateOf(1) }
+        Stepper(n, 0..2, "count") { ran(); n = it }
+    }) {
+        says("count" to mapOf(Tracked.DIRECTION to Tracked.UP), CALLBACK) { onNodeWithTag("count_up").performClick() }
+        says { onNodeWithTag("count_up").performClick() }
+        says("count" to mapOf(Tracked.DIRECTION to Tracked.DOWN), CALLBACK) { onNodeWithTag("count_down").performClick() }
+    }
+
+    @Test
+    fun aReorderReportsBothPlacesOnceAtTheDrop() = staged({
+        var rows by remember { mutableStateOf(listOf("a", "b", "c")) }
+        Reorder(rows, { it }, { from, to -> ran(); rows = rows.toMutableList().apply { add(to, removeAt(from)) } }, "rows") { row ->
+            Grip(Modifier.testTag("grip-$row").height(ROW_DP.dp))
+        }
+    }) {
+        says("rows" to mapOf(Tracked.FROM to "0", Tracked.TO to "1"), CALLBACK) {
+            onNodeWithTag("grip-a").performTouchInput {
+                down(center)
+                // Past the touch slop and the next row's middle, short of the row after it.
+                repeat(3) { moveBy(Offset(0f, height * 0.5f)) }
+                up()
+            }
+        }
+        says("rows" to mapOf(Tracked.FROM to "2", Tracked.TO to "1"), CALLBACK) {
+            onNodeWithTag("grip-c").performCustomAccessibilityActionWithLabel("Move up")
+        }
+        says { onNodeWithTag("grip-b").performTouchInput { click() } }
+    }
+
+    @Test
+    fun aFieldReportsOneEditWhenItIsLeft() {
+        var open by mutableStateOf(true)
+        staged({
+            if (open) {
+                Column {
+                    var name by remember { mutableStateOf("") }
+                    var notes by remember { mutableStateOf("") }
+                    Field(name, { name = it }, "name", Modifier.testTag("name"))
+                    Textarea(notes, { notes = it }, "notes", Modifier.testTag("notes"))
+                }
+            }
+        }) {
+            says { tap("name") }
+            says { tap("notes") }
+            says {
+                type("name", "a")
+                type("name", "b")
+            }
+            says("name" to emptyMap<String, String>()) { tap("notes") }
+            says { tap("name") }
+            says { type("notes", "c") }
+            says("notes" to emptyMap<String, String>()) { tap("name") }
+            // The screen closing on a field still typed in, as a Save button does on Android.
+            says { type("name", "d") }
+            says("name" to emptyMap<String, String>()) { open = false }
+        }
+    }
+
+    @Test
+    fun goingBackReportsWhatAsked() {
+        // What a window turns Android's Back into; the test scene has no window to do it.
+        val system = DirectNavigationEventInput()
+        val screens = listOf<@Composable () -> Unit>(
+            { TopBar("Backup", Back("leave") { ran() }) },
+            { Screen("Backup", Back("leave") { ran() }, Modifier.height(PHONE_HEIGHT), keyboard = WindowInsets(0, 0, 0, 0)) {} },
+        )
+        screens.forEach { screen ->
+            staged({
+                val owner = checkNotNull(LocalNavigationEventDispatcherOwner.current)
+                DisposableEffect(owner) {
+                    owner.navigationEventDispatcher.addInput(system)
+                    onDispose { owner.navigationEventDispatcher.removeInput(system) }
+                }
+                screen()
+            }) {
+                says("leave" to mapOf(Tracked.BY to Tracked.ARROW), CALLBACK) { onNodeWithContentDescription("Back").performClick() }
+                says("leave" to mapOf(Tracked.BY to Tracked.SYSTEM), CALLBACK) { runOnUiThread { system.backCompleted() } }
+            }
+        }
+    }
+
+    @Test
+    fun aWindowKeepsTheTrackerAndAThemeInsideHasItsOwn() {
+        val inner = mutableListOf<String>()
+        staged({
+            Column {
+                Popup { DsWindow { Button("Go", "popup", Modifier.testTag("popup")) {} } }
+                Dialog({}, DialogProperties()) { DsWindow { Button("Go", "dialog", Modifier.testTag("dialog")) {} } }
+                DsTheme({ event, _ -> inner += event }) { Button("Go", "nested", Modifier.testTag("nested")) {} }
+            }
+        }) {
+            says("popup" to mapOf(Tracked.ENABLED to "true")) { onNodeWithTag("popup").performSemanticsAction(SemanticsActions.OnClick) }
+            says("dialog" to mapOf(Tracked.ENABLED to "true")) { tap("dialog") }
+            says { onNodeWithTag("nested").performSemanticsAction(SemanticsActions.OnClick) }
+            assertEquals(listOf("nested"), inner)
+        }
+    }
+
+    /** The hard rule of [Track]: no typed text, no label, no value, in any widget. */
+    @Test
+    fun nothingPersonalIsReported() {
+        val options = listOf("$MARKER 0", "$MARKER 1")
+        val many = List(MANY) { "$MARKER, long enough for a dropdown, $it" }
+        staged({
+            Column {
+                var name by remember { mutableStateOf("") }
+                var secret by remember { mutableStateOf("") }
+                var notes by remember { mutableStateOf("") }
+                Field(name, { name = it }, "name", Modifier.testTag("name"), placeholder = MARKER, error = MARKER)
+                Field(secret, { secret = it }, "secret", Modifier.testTag("secret"), secret = true)
+                Textarea(notes, { notes = it }, "notes", Modifier.testTag("notes"), error = MARKER)
+                Select(options, options[0], { it }, "cells", tag = { "cell-${options.indexOf(it)}" }) {}
+                Select(many, many[0], { it }, "dropdown", Modifier.testTag("dropdown"), tag = { "option-${many.indexOf(it)}" }) {}
+                Tabs(options, options[0], { it }, "tabs", tag = { "tab-${options.indexOf(it)}" }) {}
+                CheckRow(MARKER, false, "check", Modifier.testTag("check"), MARKER) {}
+                CheckRow(MARKER, false, "hinted", hint = MARKER) {}
+                Button(MARKER, "button", Modifier.testTag("button")) {}
+                Button(MARKER, "button", Modifier.testTag("off"), enabled = false, whyDisabled = MARKER) {}
+                IconButton(Icons.share, MARKER, "icon", Modifier.testTag("icon"), MARKER) {}
+                Hint(MARKER, "hint", Modifier.testTag("hint"), MARKER)
+                TopBar(MARKER, Back("back") {}, Modifier.testTag("bar"), "leave")
+            }
+        }) {
+            listOf("name", "secret", "notes").forEach { type(it, MARKER) }
+            listOf("cell-1", "dropdown", "option-1", "tab-1", "check", "button", "off", "icon").forEach {
+                tap(it)
+                mainClock.advanceTimeBy(SETTLE_MS)
+            }
+            onNodeWithContentDescription("leave").performClick()
+            onNodeWithContentDescription(HINT).performClick()
+            mainClock.advanceTimeBy(SETTLE_MS)
+            // Not a tap: the first card is open, and a tap would only close it.
+            onNodeWithTag("hint").performSemanticsAction(SemanticsActions.OnClick)
+            mainClock.advanceTimeBy(SETTLE_MS)
+        }
+        val said = log.map { (it as Pair<*, *>).first }.toSet()
+        assertEquals(setOf<Any?>("name", "secret", "notes", "cells", "dropdown", "tabs", "check", "button", "icon", "back", "hint", "hinted" + Tracked.HINT), said)
+        assertTrue(log.none { MARKER in it.toString() }, "$log")
+    }
+
+    private companion object {
+        const val CALLBACK = "callback"
+        const val HINT = "What it means"
+        const val MARKER = "Margaret"
+        const val MANY = 6
+    }
+}
+
+// A row tall enough that one drag step stays inside its own half.
+private const val ROW_DP = 40
