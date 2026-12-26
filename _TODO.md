@@ -156,3 +156,6 @@ Each answer goes into the web half's `docs/philosophy.md` as a rule of the style
 
 26.12.16 · impact: low · effort: 15m
 - ✅ 🔘 A held PRIMARY `IconButton` still loses its box, as `Button` did before 0.3.1.
+
+26.12.26 · impact: high · effort: 4h
+- ⏱️ Library tests take a minute, still unacceptable: split JumpsTest, GoldensTest and ColourTest's bloom, reuse one scene, draw fewer frames.
