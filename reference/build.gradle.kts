@@ -36,13 +36,30 @@ compose.desktop {
     }
 }
 
-// The goldens: `-Pgoldens=record` rewrites screenshots/, the default compares with them.
+val shots = rootProject.layout.projectDirectory.dir("screenshots")
+val widgets = rootProject.layout.projectDirectory.dir("ds/src/commonMain/kotlin/ds/widgets")
+
 tasks.named<Test>("jvmTest") {
     // By class, and no more: a fork takes up to 2 GB, and the longest class sets the time.
     maxParallelForks = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(1, FORKS)
-    systemProperty("ds.screenshots", rootProject.layout.projectDirectory.dir("screenshots").asFile.path)
-    systemProperty("ds.goldens", providers.gradleProperty("goldens").getOrElse("compare"))
-    systemProperty("ds.widgets", rootProject.layout.projectDirectory.dir("ds/src/commonMain/kotlin/ds/widgets").asFile.path)
+    systemProperty("ds.widgets", widgets.asFile.path)
+    filter { excludeTestsMatching(GOLDENS) }
+}
+
+// Apart from jvmTest: scripts/goldens.sh runs it on Linux. `-Pgoldens=record` rewrites screenshots/.
+tasks.register<Test>("goldens") {
+    // A process per shard of GoldensTest.kt, as far as the cores go.
+    maxParallelForks = Runtime.getRuntime().availableProcessors().coerceAtMost(SHARDS)
+    val jvm = tasks.named<Test>("jvmTest").get()
+    testClassesDirs = jvm.testClassesDirs
+    classpath = jvm.classpath
+    val mode = providers.gradleProperty("goldens").getOrElse("compare")
+    systemProperty("ds.screenshots", shots.asFile.path)
+    systemProperty("ds.goldens", mode)
+    if (mode == "record") outputs.upToDateWhen { false } else inputs.dir(shots).withPathSensitivity(PathSensitivity.RELATIVE)
+    filter { includeTestsMatching(GOLDENS) }
 }
 
 private val FORKS = 4
+private val SHARDS = 6
+private val GOLDENS = "ds.reference.Goldens*Test"

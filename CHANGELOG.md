@@ -1,5 +1,13 @@
 # ds-mobile
 
+## 0.10.2 - 2026-12-26
+
+Nothing for an app to change; 0.10.0 as GitHub builds it, on Linux. 0.10.1 has a tag and no release.
+
+- The goldens are drawn on Linux, by `scripts/goldens.sh`: in Docker on a Mac, directly on a Linux
+  host, in six processes. All 82 are recorded again, since Linux smooths text its own way.
+- `check.sh --fast` skips them.
+
 ## 0.10.1 - 2026-12-26
 
 Nothing for an app to change; 0.10.0 as GitHub builds it.

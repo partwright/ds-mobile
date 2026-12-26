@@ -1,5 +1,5 @@
 # The GitHub release of a pushed tag (docs/releasing.md): scripts/release.sh refuses a version or
-# CHANGELOG section the tag lacks, runs the gate on macOS, where the goldens were recorded, and
+# CHANGELOG section the tag lacks, runs the gate on Linux, where the goldens are drawn, and
 # makes an app's copy; the assets go up with that section as the notes. scripts/publish.sh pushes
 # the tag; nothing else here publishes.
 name: release
@@ -12,7 +12,7 @@ permissions: {}
 
 jobs:
   release:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -25,6 +25,8 @@ jobs:
           persist-credentials: false
       - run: git init -q .
       - uses: ./projects/design-system/ds-mobile/.github/actions/toolchain
+      # What Compose's drawing library links to.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgl1 libfontconfig1 libx11-6
       - name: Gate and build
         working-directory: projects/design-system/ds-mobile
         env:

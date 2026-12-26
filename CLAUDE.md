@@ -11,9 +11,9 @@ both halves: [the group's CLAUDE.md](../CLAUDE.md).
 
 - `./check.sh` — the version gate and its tests, the web half vendored at its pin, the lint's tests
   (the library linted too), `:ds` compiled for Android, the goldens, an app's `--copy` compiled
-  without the web half; 77 without python3, node or a JDK.
+  without the web half; `--fast` skips the goldens; 77 without python3, node, a JDK or Docker.
 - `./gradlew :reference:run` — the desktop reference, its View menu switching phone and tablet
-  width; `:reference:jvmTest -Pgoldens=record` recaptures `screenshots/`.
+  width; `scripts/goldens.sh --record` recaptures `screenshots/`, on Linux: in Docker on a Mac.
 - `./gradlew :referenceAndroid:installDebug` — the same gallery on an emulator;
   [`scripts/reference.walk`](scripts/reference.walk) walks its groups by test tag with the lab's
   [android-walk](../../../tools/AGENTS/skills/android-walk/SKILL.md), shots into
@@ -49,9 +49,9 @@ both halves: [the group's CLAUDE.md](../CLAUDE.md).
   emitter; a missing role is a web-half change.
 - **A widget takes its web component's name**, or the parity list says why it is platform-only.
 - **Patterns here, one app's things in the app.** The library holds what several apps can reuse, its
-  look and behaviour; an app's actions, order, icons and storage stay there. A widget takes what an app
-  may want otherwise as a parameter or a slot, so a new wish needs no release here; never one that
-  breaks the style's rules.
+  look and behaviour; an app's actions, order, icons and storage stay there. A widget takes what an
+  app may want otherwise as a parameter or a slot, so a new wish needs no release here; never one
+  that breaks the style's rules.
 - **Foundation only**: no Material import, in the library or a consumer.
 - **Widgets live in `commonMain`** and are reviewed on desktop; Android-only code is the exception,
   with its reason beside it.

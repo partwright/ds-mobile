@@ -38,60 +38,60 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
  * Every group of the gallery in every theme and scheme at a phone's width and 100 %,
  * against screenshots/; in the first look alone, at a tablet's width and at the other densities,
- * which move layout, not colour. Every public widget against the gallery.
- * `./gradlew :reference:jvmTest -Pgoldens=record` rewrites the shots after a visual change.
+ * which move layout, not colour. Drawn on Linux alone, since each system smooths text its own
+ * way: scripts/goldens.sh, whose `--record` rewrites the shots after a visual change.
+ *
+ * Gradle gives a process a class, so the shots are dealt out over [SHARDS].
  */
 @OptIn(ExperimentalTestApi::class)
-class GoldensTest {
+abstract class Goldens {
     private val shots = File(System.getProperty("ds.screenshots"))
     private val record = System.getProperty("ds.goldens") == "record"
 
     @Test
-    fun everyThemeAndSchemeMatchesItsShot() {
-        val phone = AllThemes.flatMap { theme ->
-            theme.schemes.flatMap { scheme -> Section.entries.map { Shot(theme, scheme.name, it, Width.PHONE) } }
-        }
-        val first = AllThemes.first()
-        val tablet = Section.entries.map { Shot(first, first.schemes.first().name, it, Width.TABLET) }
-        val densities = (DENSITIES - DsDensity.NORMAL).flatMap { density ->
-            Section.entries.map { Shot(first, first.schemes.first().name, it, Width.PHONE, density) }
-        }
-        val problems = (phone + tablet + densities).mapNotNull { shot ->
-            check(shot.name, shot.width) { Gallery(shot.theme, shot.scheme, shot.group, density = shot.density) }
-        }
+    fun itsShareOfTheShotsMatches() {
+        val shard = SHARDS.indexOf(this::class)
+        check(shard >= 0) { "${this::class} is not in SHARDS" }
+        val problems = (gallery() + pickers() + presses()).filterIndexed { i, _ -> i % SHARDS.size == shard }.mapNotNull(::check)
         if (problems.isNotEmpty()) fail(problems.joinToString("\n"))
     }
 
-    @Test
-    fun thePickerMatchesItsShot() {
-        val shots = Width.entries.map { it to DsDensity.NORMAL } + (DENSITIES - DsDensity.NORMAL).map { Width.PHONE to it }
-        val problems = shots.mapNotNull { (width, density) ->
-            check("picker-${width.name.lowercase()}${density.suffix}", width) { Picker(LOOKS.first(), density, Section.FEEDBACK, {}, {}, {}) }
+    private fun gallery(): List<Shot> {
+        val first = AllThemes.first()
+        val scheme = first.schemes.first().name
+        val phone = AllThemes.flatMap { theme -> theme.schemes.flatMap { s -> Section.entries.map { group(theme, s.name, it, Width.PHONE) } } }
+        val tablet = Section.entries.map { group(first, scheme, it, Width.TABLET) }
+        val densities = (DENSITIES - DsDensity.NORMAL).flatMap { density -> Section.entries.map { group(first, scheme, it, Width.PHONE, density) } }
+        return phone + tablet + densities
+    }
+
+    private fun group(theme: ThemeTokens, scheme: String, group: Section, width: Width, density: DsDensity = DsDensity.NORMAL) =
+        Shot("${theme.meta.name}-$scheme-${group.name.lowercase()}-${width.name.lowercase()}${density.suffix}", width) {
+            Gallery(theme, scheme, group, density = density)
         }
-        if (problems.isNotEmpty()) fail(problems.joinToString("\n"))
+
+    private fun pickers(): List<Shot> {
+        val sizes = Width.entries.map { it to DsDensity.NORMAL } + (DENSITIES - DsDensity.NORMAL).map { Width.PHONE to it }
+        return sizes.map { (width, density) ->
+            Shot("picker-${width.name.lowercase()}${density.suffix}", width) { Picker(LOOKS.first(), density, Section.FEEDBACK, {}, {}, {}) }
+        }
     }
 
     /** What no still of the gallery has: a key and an icon at rest, pressed, and held, in every look. */
-    @Test
-    fun aPressAndAHoldMatchTheirShots() {
-        val problems = LOOKS.mapNotNull { look ->
-            check("press-${look.theme.meta.name}-${look.scheme}", Width.PHONE, act = {
-                // The held ones first, so the pressed are still short of a hold.
-                var finger = 0
-                listOf("held" to HOLD_MS, "pressed" to PRESS_MS).forEach { (state, ms) ->
-                    listOf("key", "icon", "primary").forEach { onNodeWithTag("$it $state").performTouchInput { down(finger++, Offset(width / 4f, height / 4f)) } }
-                    mainClock.advanceTimeBy(ms)
-                }
-            }) { Presses(look) }
-        }
-        if (problems.isNotEmpty()) fail(problems.joinToString("\n"))
+    private fun presses(): List<Shot> = LOOKS.map { look ->
+        Shot("press-${look.theme.meta.name}-${look.scheme}", Width.PHONE, act = {
+            // The held ones first, so the pressed are still short of a hold.
+            var finger = 0
+            listOf("held" to HOLD_MS, "pressed" to PRESS_MS).forEach { (state, ms) ->
+                listOf("key", "icon", "primary").forEach { onNodeWithTag("$it $state").performTouchInput { down(finger++, Offset(width / 4f, height / 4f)) } }
+                mainClock.advanceTimeBy(ms)
+            }
+        }) { Presses(look) }
     }
 
     @Composable
@@ -109,29 +109,19 @@ class GoldensTest {
         }
     }
 
-    private class Shot(val theme: ThemeTokens, val scheme: String, val group: Section, val width: Width, val density: DsDensity = DsDensity.NORMAL) {
-        val name = "${theme.meta.name}-$scheme-${group.name.lowercase()}-${width.name.lowercase()}${density.suffix}"
-    }
+    private class Shot(val name: String, val width: Width, val act: DesktopComposeUiTest.() -> Unit = {}, val content: @Composable () -> Unit)
 
-    @Test
-    fun everyPublicWidgetIsDrawn() {
-        val public = Regex("""^fun (?:<[^>]+> )?([A-Z]\w*)\(""", RegexOption.MULTILINE)
-        val widgets = File(System.getProperty("ds.widgets")).listFiles { f -> f.extension == "kt" }!!
-            .flatMap { f -> public.findAll(f.readText()).map { it.groupValues[1] } }.toSortedSet()
-        assertTrue(widgets.isNotEmpty(), "no widgets found under ${System.getProperty("ds.widgets")}")
-        assertEquals(widgets, SPECIMENS.map { it.name }.toSortedSet(), "the reference must draw every public widget, and only those")
-    }
-
-    /** Null when [name]'s shot matches, or was recorded; else what differs. */
-    private fun check(name: String, width: Width, act: DesktopComposeUiTest.() -> Unit = {}, content: @Composable () -> Unit): String? {
-        val actual = capture(width, act, content)
+    /** Null when [shot] matches, or was recorded; else what differs. */
+    private fun check(shot: Shot): String? {
+        val name = shot.name
+        val actual = capture(shot.width, shot.act, shot.content)
         val golden = File(shots, "$name.png")
         if (record) {
             shots.mkdirs()
             ImageIO.write(actual, "png", golden)
             return null
         }
-        if (!golden.isFile) return "$name: no shot; record with -Pgoldens=record"
+        if (!golden.isFile) return "$name: no shot; record with scripts/goldens.sh --record"
         val expected = ImageIO.read(golden)
         val share = differing(expected, actual)
         if (share <= TOLERANCE) return null
@@ -188,3 +178,12 @@ class GoldensTest {
 
 /** Nothing for the default, which most shots are in. */
 private val DsDensity.suffix get() = if (this == DsDensity.NORMAL) "" else "-$percent"
+
+private val SHARDS = listOf(Goldens1Test::class, Goldens2Test::class, Goldens3Test::class, Goldens4Test::class, Goldens5Test::class, Goldens6Test::class)
+
+class Goldens1Test : Goldens()
+class Goldens2Test : Goldens()
+class Goldens3Test : Goldens()
+class Goldens4Test : Goldens()
+class Goldens5Test : Goldens()
+class Goldens6Test : Goldens()

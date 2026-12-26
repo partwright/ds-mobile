@@ -1,4 +1,4 @@
-# The gate on a fresh macOS runner, where the goldens were recorded, for any ref; started by hand.
+# The gate on a fresh Linux runner, where the goldens are drawn, for any ref; started by hand.
 # A pushed tag is gated and released by release.yml (docs/releasing.md); this publishes nothing.
 name: check
 
@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     steps:
       # The lab's layout, so the vendor scripts find this checkout up the tree in live mode.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,6 +27,8 @@ jobs:
           persist-credentials: false
       - run: git init -q .
       - uses: ./projects/design-system/ds-mobile/.github/actions/toolchain
+      # What Compose's drawing library links to.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgl1 libfontconfig1 libx11-6
       - name: Gate
         working-directory: projects/design-system/ds-mobile
         env:

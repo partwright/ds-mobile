@@ -143,7 +143,8 @@ Each answer goes into the web half's `docs/philosophy.md` as a rule of the style
   keyboard, wrapped tabs. Done in 0.3.1.
 
 26.12.16 · impact: low · effort: 1h
-- ✅ ↔️ Four `IconButton`s across cut "Restore" at ROOMY on 320 dp; the specimen claims every density.
+- ✅ ↔️ Four `IconButton`s across cut "Restore" at ROOMY on 320 dp; the specimen claims every
+  density.
 
 26.12.16 · impact: low · effort: 15m
 - ✅ 📏 A wrapped `Label` sets its lines at 1 em, so capitals nearly touch; loosen only between lines.
@@ -158,7 +159,9 @@ Each answer goes into the web half's `docs/philosophy.md` as a rule of the style
 - ✅ 🔘 A held PRIMARY `IconButton` still loses its box, as `Button` did before 0.3.1.
 
 26.12.26 · impact: high · effort: 4h
-- ⏱️ Library tests take a minute, still unacceptable: split JumpsTest, GoldensTest and ColourTest's bloom, reuse one scene, draw fewer frames.
+- ⏱️ Library tests take a minute, still unacceptable: split JumpsTest, GoldensTest and ColourTest's
+  bloom, reuse one scene, draw fewer frames.
 
 26.12.26 · impact: low · effort: 15m
-- 🧾 Declare `screenshots/` as an input of `:reference:jvmTest`: a golden changed alone keeps the old green result.
+- ✅ 🧾 Declare `screenshots/` as an input of `:reference:jvmTest`: a golden changed alone keeps the
+  old green result.

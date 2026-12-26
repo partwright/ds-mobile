@@ -5,8 +5,8 @@ once, since the vendor script clones from the checkout up the tree before GitHub
 second step, run when a build elsewhere needs the tag or a stranger should see it.
 
 `scripts/publish.sh` only snapshots the tag and pushes it; the release is built by CI.
-[`release.yml`](../.github/workflows/release.yml) runs on every pushed `v*` tag on macOS, where the
-goldens were recorded: it checks out the tag with its LFS goldens, runs
+[`release.yml`](../.github/workflows/release.yml) runs on every pushed `v*` tag on Linux, where the
+goldens are drawn: it checks out the tag with its LFS goldens, runs
 [`scripts/release.sh`](../scripts/release.sh) (refusing a version, `LICENSE` or CHANGELOG section
 the tag lacks, then the gate with the web half cloned from GitHub at its pin, the copy, the tarball,
 `SHA256SUMS`) and runs `gh release create` with the CHANGELOG section as the notes.
