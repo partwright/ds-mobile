@@ -35,7 +35,9 @@ import ds.theme.focusRing
  * [word] stands under the square, in muted ink where the button is off: one or two words of at most
  * [WORD_LETTERS] letters each, a line each, never cut; it is left out where the icon is known, and
  * in a [TopBar]. [reserve] lists the other words it may show, under the same limit. The square is
- * [SIDE], whatever the word; the words of a row have equal room. The rest is the Button's.
+ * [SIDE], whatever the word; the words of a row have equal room. [ink] is the icon's own colour where the
+ * button is on, for a state it stands for; [bare] leaves out the box, on a bar that is not a [TopBar],
+ * whose buttons always are. The rest is the Button's.
  */
 @Composable
 fun IconButton(
@@ -49,11 +51,13 @@ fun IconButton(
     busy: Boolean = false,
     reserve: List<String> = emptyList(),
     whyDisabled: String? = null,
+    ink: Color = Color.Unspecified,
+    bare: Boolean = LocalInBar.current,
     onClick: () -> Unit,
 ) {
     val saying = remember(enabled) { Saying() }
     val named = word != null && !LocalInBar.current
-    val look = buttonLook(kind, enabled, busy)
+    val look = buttonLook(kind, enabled, busy, bare, ink)
     val tap = buttonTap(event, enabled, busy, whyDisabled, saying, onClick)
     val source = remember { MutableInteractionSource() }
     val bloom = rememberPressBloom()

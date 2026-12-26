@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -57,9 +59,14 @@ fun Keys(named: Boolean, repeat: KeyRepeat = KeyRepeat(), content: @Composable (
  * hold. A finger that leaves it, or a scroll, cancels. Without [onTap] it is a picture with a name.
  *
  * [face] draws in the ink it is given and may fill the cell: an icon takes about half,
- * `fillMaxSize(0.5f)`. In a [Keys] with names on, [name] stands under it, smaller where it must be, and is
- * dropped where a side of the cell is under 28 dp of the screen or the text would be under 9. [raised] is the fill at rest; [plate], the centred square the
- * fill and the press keep to, for a cell narrower than its neighbours.
+ * `fillMaxSize(0.5f)`. In a [Keys] with names on, [word] stands under it, smaller where it must be, and is
+ * dropped where a side of the cell is under 28 dp of the screen or the text would be under 9: the [name]
+ * unless given, null for a face that is words already. [raised] is the fill at rest; [filled], in ink, for
+ * the one key that is the main action. [plate] is the centred square the fill and the press keep to, for
+ * a cell narrower than its neighbours.
+ *
+ * [ink] is the face's at rest, `muted` on a keyboard that is to stand back, and [accent] what it is drawn
+ * toward: the [tone]'s colour, or the app's own where the theme has none for what the key does.
  *
  * [event] is reported once a press, however long it repeats, and says whether it was held. Keys that
  * type share one event: an event for each would report what is typed.
@@ -75,17 +82,22 @@ fun KeyButton(
     repeats: Boolean = false,
     plate: Dp? = null,
     onHold: (() -> Unit)? = null,
+    filled: Boolean = false,
+    word: String? = name,
+    ink: Color = Ds.palette.text,
+    accent: Color = tone.colour(),
     onTap: (() -> Unit)?,
     face: @Composable (ink: Color) -> Unit,
 ) {
     val track = dsContext().track
     val fill = when (state) {
-        KeyState.REST -> if (raised) Ds.palette.raised else Color.Transparent
+        KeyState.REST -> if (filled) Ds.palette.text else if (raised) Ds.palette.raised else Color.Transparent
         KeyState.ARMED -> Ds.palette.text
         KeyState.ACTIVE -> Ds.palette.danger
     }
-    val plain = if (state == KeyState.REST) Ds.palette.text else Ds.palette.bg
-    val ink = if (state == KeyState.REST) tone.ink() else plain
+    val onSheet = state == KeyState.REST && !filled
+    val plain = if (onSheet) ink else Ds.palette.bg
+    val drawn = if (onSheet && accent.isSpecified) lerp(ink, accent, TONE_TINT) else plain
     val report = { held: Boolean -> track(event, mapOf(Tracked.HELD to held.toString())) }
     val actions = KeyActions(
         tap = onTap?.let { { held -> report(held); it() } },
@@ -98,10 +110,10 @@ fun KeyButton(
     with(bloom) {
         Box(
             modifier.keyPress(name, actions, bloom, saying, source).semantics { if (state != KeyState.REST) selected = true }
-                .indication(source, focusRing()).bloom(fill, ink, Ds.corner, plate),
+                .indication(source, focusRing()).bloom(fill, drawn, Ds.corner, plate),
             contentAlignment = Alignment.Center,
         ) {
-            Face(name.takeIf { LocalKeys.current.named }, plain, Modifier.face()) { face(ink) }
+            Face(word.takeIf { LocalKeys.current.named }, plain, Modifier.face()) { face(drawn) }
             Toast(saying)
         }
     }
@@ -143,19 +155,17 @@ private fun Face(name: String?, ink: Color, modifier: Modifier, symbol: @Composa
     }
 }
 
-/** The text's ink drawn toward what the key does: enough to group keys at a glance, still read as ink. */
 @Composable
-private fun KeyTone.ink(): Color {
-    val toward = when (this) {
-        KeyTone.PLAIN -> return Ds.palette.text
-        KeyTone.CONFIRM -> Ds.palette.ok
-        KeyTone.CANCEL -> Ds.palette.danger
-        KeyTone.MOVE -> Ds.palette.accent
-    }
-    return lerp(Ds.palette.text, toward, TONE_TINT)
+@ReadOnlyComposable
+private fun KeyTone.colour(): Color = when (this) {
+    KeyTone.PLAIN -> Color.Unspecified
+    KeyTone.CONFIRM -> Ds.palette.ok
+    KeyTone.CANCEL -> Ds.palette.danger
+    KeyTone.MOVE -> Ds.palette.accent
 }
 
-// A tinted fill turned a keyboard into a patchwork; on the symbol the colour needs to be strong.
+// Enough to group keys at a glance, still read as ink. A tinted fill turned a keyboard into a patchwork;
+// on the symbol the colour needs to be strong.
 private const val TONE_TINT = 0.7f
 
 // Of the screen, whatever the density: under this a name is too small to read.

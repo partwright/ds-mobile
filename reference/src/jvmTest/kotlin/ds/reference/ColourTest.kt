@@ -187,6 +187,28 @@ class ColourTest {
         }
     }
 
+    /** The app's ink on a button that is on, and a bare one's ground is the sheet's until pressed. */
+    @Test
+    fun anIconTakesTheAppsInkAndMayStandBare() {
+        val ink = LOOKS.first().palette
+        stage(content = {
+            Column {
+                IconButton(Icons.log, "Log", "log", Modifier.testTag("own"), ink = Ds.palette.warn, bare = true) {}
+                IconButton(Icons.log, "Log", "log", Modifier.testTag("off"), enabled = false, ink = Ds.palette.warn) {}
+                IconButton(Icons.log, "Log", "log", Modifier.testTag("boxed"), ink = Ds.palette.warn) {}
+            }
+        }) {
+            fun looks(tag: String) = onNodeWithTag(tag).colours().let { it.ground to it.words }
+            assertEquals(ink.bg to ink.warn, looks("own"))
+            assertEquals(ink.raised to ink.warn, looks("boxed"))
+            assertEquals(ink.bg to ink.muted, looks("off"))
+            assertEquals(ink.bg, onNodeWithTag("own").captureToImage().toPixelMap()[0, HAIRLINE], "an edge")
+            onNodeWithTag("own").performTouchInput { down(center) }
+            mainClock.advanceTimeBy(SETTLE_MS)
+            assertTrue(looks("own").first != ink.bg, "no press")
+        }
+    }
+
     /** The field being typed in is told from the others by its edge's colour and its thickness. */
     @Test
     fun theFieldTypedInHasAThickerEdge() = LOOKS.forEach { look ->

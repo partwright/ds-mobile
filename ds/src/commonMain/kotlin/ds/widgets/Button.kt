@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
@@ -86,13 +87,13 @@ internal class ButtonLook(val words: Color, private val fill: Color, private val
 }
 
 @Composable
-internal fun buttonLook(kind: ButtonKind, enabled: Boolean, busy: Boolean): ButtonLook {
+internal fun buttonLook(kind: ButtonKind, enabled: Boolean, busy: Boolean, bare: Boolean = LocalInBar.current, own: Color = Color.Unspecified): ButtonLook {
     val ink = Ds.palette
     val off = !enabled && !busy
     // A bar's buttons are bare: the word or icon on the bar's ground, the press alone shows the box.
-    val bare = LocalInBar.current
     val words = when {
         off -> ink.muted
+        own.isSpecified -> own
         kind == ButtonKind.PRIMARY && !bare -> ink.bg
         kind == ButtonKind.DANGER -> ink.danger
         else -> ink.text
