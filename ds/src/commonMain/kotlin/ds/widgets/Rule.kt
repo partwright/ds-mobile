@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.TextStyle
 import ds.theme.Ds
 
 /** The web's Rule: a hairline across the width, `lineSoft` unless a stronger seam is asked for. */
@@ -22,6 +23,9 @@ fun Rule(modifier: Modifier = Modifier, color: Color = Ds.palette.lineSoft) =
  */
 @Composable
 fun Label(text: String, modifier: Modifier = Modifier) =
-    BasicText(text.uppercase(), modifier, style = Ds.type.label.copy(lineHeight = LINE))
+    BasicText(text.uppercase(), modifier, style = labelStyle())
+
+@Composable
+internal fun labelStyle(): TextStyle = Ds.type.label.copy(lineHeight = LINE)
 
 private val LINE = 1.3.em

@@ -49,7 +49,6 @@ fun <T> SearchHits(
                     onOpen(hit)
                 },
             )
-            Rule()
         }
     }
 }

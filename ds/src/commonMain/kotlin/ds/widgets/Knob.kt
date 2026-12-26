@@ -2,17 +2,13 @@ package ds.widgets
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -22,6 +18,7 @@ import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.offset
@@ -51,28 +48,28 @@ fun Knob(
 ) {
     val line = remember { NoteLine() }.takeIf { canFail || error != null }
     val named: @Composable () -> Unit = {
-        Label(label)
-        if (description != null) BasicText(description, style = Ds.type.micro)
+        Telling(hint, Dp.Hairline) {
+            Column(verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) {
+                Hinted(AnnotatedString(label.uppercase()), labelStyle(), hint.takeIf { description == null })
+                if (description != null) Hinted(AnnotatedString(description), Ds.type.micro, hint)
+            }
+        }
     }
     val control: @Composable () -> Unit = {
-        Row {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Ds.space.space1)) {
-                CompositionLocalProvider(LocalNoteLine provides line, LocalKnobError provides error, LocalGrouped provides false, content = content)
-            }
-            hint?.invoke()
+        Column(verticalArrangement = Arrangement.spacedBy(Ds.space.space1)) {
+            CompositionLocalProvider(LocalNoteLine provides line, LocalKnobError provides error, content = content)
         }
         if (line != null) KnobNote(line, error)
     }
     val plan = KnobPlan(Ds.theme.space.labelRow, Ds.space.space2, Ds.space.space1)
     Layout(
         {
-            Column(verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) { named() }
+            Column { named() }
             Column(verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) { control() }
         },
         modifier.found(key).fillMaxWidth(),
         plan,
     )
-    RowRule()
 }
 
 /**
@@ -111,7 +108,8 @@ private data class KnobPlan(private val label: Dp, private val side: Dp, private
 
 /**
  * A switch knob, a check box to a screen reader: a labelled row the whole width toggles, the box at
- * its end, and under the name the [description], whole: a switch says what it does where it is.
+ * its end, and under the name the [description], two lines at most, or the [error] of the last toggle;
+ * what they leave out the [hint] unfolds.
  * [event] reports a toggle with the new state. [key] is what a search finds it by ([LocalFound]).
  */
 @Composable
@@ -122,6 +120,8 @@ fun CheckRow(
     modifier: Modifier = Modifier,
     description: String? = null,
     enabled: Boolean = true,
+    error: String? = null,
+    hint: (@Composable () -> Unit)? = null,
     key: String = label,
     onToggle: () -> Unit,
 ) {
@@ -130,19 +130,58 @@ fun CheckRow(
         track(event, mapOf(Tracked.CHECKED to it.toString()))
         onToggle()
     }
-    Toggle(label, checked, modifier.found(key).fillMaxWidth().heightIn(min = CONTROL).then(toggle), description, enabled)
-    RowRule()
+    ControlLine(label, description, error, hint, modifier.found(key).then(toggle), enabled) { Check(checked, enabled = enabled) }
 }
 
+/**
+ * A number in [range] as a row: its [title], the [description] or the [error] under it, a [Stepper] at the
+ * end, nothing to open. [label] puts the unit to the number. The rest is a [CheckRow]'s.
+ */
 @Composable
-private fun Toggle(label: String, checked: Boolean, modifier: Modifier, description: String?, enabled: Boolean) = Row(
-    modifier.padding(horizontal = Ds.space.space2, vertical = Ds.space.space1),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(Ds.space.space2),
+fun StepRow(
+    title: String,
+    value: Int,
+    range: IntRange,
+    event: String,
+    modifier: Modifier = Modifier,
+    step: Int = 1,
+    label: @Composable (Int) -> String = { "$it" },
+    description: String? = null,
+    error: String? = null,
+    hint: (@Composable () -> Unit)? = null,
+    key: String = title,
+    onChange: (Int) -> Unit,
 ) {
-    Column(Modifier.weight(1f)) {
-        BasicText(label, style = Ds.type.value.copy(color = if (enabled) Ds.palette.text else Ds.palette.muted))
-        if (description != null) BasicText(description, style = Ds.type.micro)
+    ControlLine(title, description, error, hint, modifier.found(key)) {
+        Stepper(value, range, event, step = step, label = label, onChange = onChange)
     }
-    Check(checked, enabled = enabled)
+}
+
+/**
+ * A short text typed in its row: its [title], the [description] or the [error] under it, a [Field] at the
+ * end. What is longer than the control is wide, or many lines, is a [Knob]'s or a [Fold]'s. The rest is
+ * the [Field]'s and a [CheckRow]'s.
+ */
+@Composable
+fun FieldRow(
+    title: String,
+    value: String,
+    onChange: (String) -> Unit,
+    event: String,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    description: String? = null,
+    error: String? = null,
+    hint: (@Composable () -> Unit)? = null,
+    key: String = title,
+    onDone: (() -> Unit)? = null,
+    keyboard: Keyboard = Keyboard.PLAIN,
+) {
+    // Its error stands under the name: the field itself keeps no line for one.
+    val line = remember { NoteLine() }
+    ControlLine(title, description, error, hint, Modifier.found(key)) {
+        CompositionLocalProvider(LocalNoteLine provides line) {
+            Field(value, onChange, event, modifier.width(KNOB), placeholder, onDone = onDone, keyboard = keyboard)
+        }
+    }
 }

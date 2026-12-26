@@ -96,10 +96,11 @@ with the mobile one, never beside it.
   rest behind a `Hint`. `canFail = false` on a `Knob` or an `ActionRow` gives the line up where
   nothing can go wrong.
 - **A setting's words**: a `Knob`'s `description` in about 25 characters, which is what a 360 dp
-  phone holds beside a (?) at 120 %, the rest behind a `Hint(text, event)`. A `CheckRow` and a
-  `SelectRow` say theirs whole under the name: no (?) takes a line of its own.
-- **A row or a `Fold`**: a choice that needs nothing beside it is a `SelectRow`, a switch a
-  `CheckRow`; a `Fold` is for several controls or a long one under one name.
+  phone holds at 120 %, the rest in a `Hint(text, event)`. A row's note is one line, about 38
+  characters beside a control, or its row stands higher than the rest; it is cut at two.
+- **A row or a `Fold`**: a switch is a `CheckRow`, a choice a `SelectRow`, a number a `StepRow`, any
+  of several a `ManyRow`, a short text a `FieldRow`, each changed where it stands. What acts on a
+  row is an `IconButton` in `RowIcons`. A `Fold` is for several controls under one name.
 - **`Screen`'s `state`**: leave it `null` when there is nothing to report: the band it holds
   otherwise reads as a gap under the bar.
 - **`whyDisabled` is words**, not a callback: a tap shows them, TalkBack reads them with the button.
@@ -107,8 +108,7 @@ with the mobile one, never beside it.
   second word is the arrow's test tag.
 - **A field's keyboard** is a `Keyboard`; `secret` picks the password one by itself.
 - **`IconButton` takes an `ImageVector`** of the app's own set (`vectorResource`), and its `name`.
-- **`Group`** takes rows of one kind: all are as high as the highest, so a knob among check rows
-  stretches them. Each root composable in it is a row.
+- **`Group`** takes rows, each root composable in it one; each keeps its own height.
 - **A list of settings** is `LinkRow`s, which open a screen, and `Fold`s, which unfold under
   themselves: one `rememberFolds()` for every fold on the screen. What stands at the end is
   `Said.Words`, a value with its unit, or a `Said.Tag` with its `reserve`.

@@ -66,7 +66,8 @@ fun Button(
     // Outside the press, which turns the fill and its own edge to the sheet: held, the box keeps this one.
     val kept = if (kind == ButtonKind.PRIMARY && !look.off && !look.bare) Modifier.border(Ds.theme.shape.hairline, Ds.palette.text, Ds.corner) else Modifier
     val source = remember { MutableInteractionSource() }
-    val tapped = modifier.height(SIDE).widthIn(min = SIDE).then(kept)
+    val inRow = LocalInRow.current && !look.bare
+    val tapped = modifier.height(if (inRow) KNOB_HIGH else SIDE).widthIn(min = if (inRow) KNOB else SIDE).then(kept)
         .clickable(source, indication = null, enabled = tap != null, role = Role.Button) { tap?.invoke() }
         .buttonState(look.off, busy, whyDisabled)
         .clip(Ds.corner).indication(source, LocalIndication.current)

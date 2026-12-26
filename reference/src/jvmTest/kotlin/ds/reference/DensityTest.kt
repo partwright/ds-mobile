@@ -188,13 +188,11 @@ class DensityTest {
 
     @Test
     fun aSelectIsCellsOnlyWhereTheyFit() {
-        // Too long for a phone; short, and more of them than three.
+        // Too long for a phone; short, and more of them than three: a menu at any width.
         assertEquals(false, cells(Samples.cells[2], Width.PHONE.dp))
         assertEquals(true, cells(Samples.cells[2], Width.TABLET.dp))
-        assertEquals(true, cells(listOf("1", "2", "3", "4", "5"), NARROW))
-        val four = Samples.cells[1] + "Paper"
-        assertEquals(true, cells(four, NARROW, DENSITIES.first()))
-        assertEquals(false, cells(four, NARROW, DENSITIES.last()))
+        assertEquals(false, cells(listOf("1", "2", "3", "4"), Width.TABLET.dp))
+        assertEquals(true, cells(listOf("1", "2", "3"), NARROW, DENSITIES.last()))
     }
 
     /** The density changes while the app runs, and the constraints in pixels do not. */

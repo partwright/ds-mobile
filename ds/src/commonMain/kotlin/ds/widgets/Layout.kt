@@ -2,14 +2,18 @@ package ds.widgets
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.LayoutModifier
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import ds.theme.Ds
 
@@ -34,8 +38,37 @@ internal val ICON = 22.dp
 // The drag handle's lines sit this far inside its touch square.
 internal val GRIP_INSET = 12.dp
 
-/** The round (?), inside a target of its own. */
-internal val MARK = 21.dp
+/** A row's least height: a name and a line under it, or a name and a control, stand in the same. */
+internal val ROW: Dp
+    @Composable @ReadOnlyComposable
+    get() = CONTROL * ROW_SHARE
+
+/** A control in a row, lower than one that stands alone: the row's own air is part of its target. */
+internal val KNOB_HIGH: Dp
+    @Composable @ReadOnlyComposable
+    get() = CONTROL * KNOB_HIGH_SHARE
+
+/**
+ * The one width of every control at a row's end, on every screen, so their edges make a column: a share
+ * of the window, no less than three short cells take and no more than a tablet needs.
+ */
+internal val KNOB: Dp
+    @Composable @ReadOnlyComposable
+    get() = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() * KNOB_SHARE }.coerceIn(KNOB_MIN, KNOB_MAX)
+
+private const val ROW_SHARE = 1.2f
+private const val KNOB_HIGH_SHARE = 0.8f
+private const val KNOB_SHARE = 0.4f
+private val KNOB_MIN = 176.dp
+private val KNOB_MAX = 240.dp
+
+/** Whether this is the control at a row's end: [KNOB] wide and [KNOB_HIGH] high, whatever it is. */
+internal val LocalInRow = staticCompositionLocalOf { false }
+
+/** A control's height here. */
+internal val HIGH: Dp
+    @Composable @ReadOnlyComposable
+    get() = if (LocalInRow.current) KNOB_HIGH else CONTROL
 internal val BAR = 50.dp
 internal val CHOSEN = 4.dp
 internal val TRACK = 2.5.dp

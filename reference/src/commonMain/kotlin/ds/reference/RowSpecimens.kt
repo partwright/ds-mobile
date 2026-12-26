@@ -2,10 +2,8 @@ package ds.reference
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,7 +18,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -29,21 +26,27 @@ import androidx.compose.ui.unit.dp
 import ds.theme.Ds
 import ds.widgets.ActionRow
 import ds.widgets.Button
-import ds.widgets.ButtonKind
 import ds.widgets.CheckRow
+import ds.widgets.FieldRow
 import ds.widgets.Fold
 import ds.widgets.Folds
 import ds.widgets.Group
+import ds.widgets.Hint
+import ds.widgets.IconButton
 import ds.widgets.Knob
 import ds.widgets.Label
+import ds.widgets.ManyRow
+import ds.widgets.MenuAction
 import ds.widgets.LinkRow
 import ds.widgets.LocalFound
+import ds.widgets.RowIcons
 import ds.widgets.Rule
 import ds.widgets.Said
 import ds.widgets.SearchHits
 import ds.widgets.Select
 import ds.widgets.SelectRow
-import ds.widgets.Stepper
+import ds.widgets.StepRow
+import ds.widgets.TabPager
 import ds.widgets.Tone
 import ds.widgets.rememberFolds
 import kotlinx.coroutines.delay
@@ -101,10 +104,53 @@ val ROWS: List<Specimen> = listOf(
     Specimen("SelectRow", Section.ROWS) {
         var keep by remember { mutableStateOf("30 d") }
         SelectRow("Keep backups", listOf("7 d", "30 d", "All"), keep, { it }, "selectrow") { keep = it }
-        SelectRow(Samples.row.long, Samples.months, Samples.months[3], { it }, "selectrow", description = Samples.about.long) {}
+        var month by remember { mutableStateOf(Samples.months[3]) }
+        SelectRow("Month", Samples.months, month, { it }, "selectrow", description = Samples.about.expected) { month = it }
+        SelectRow(Samples.row.long, Samples.months, Samples.months[3], { it }, "selectrow", description = Samples.about.long, hint = { Hint(Samples.explained.long, "selectrow_hint") }) {}
+        SelectRow("Model", Samples.months, Samples.months[0], { it }, "selectrow", error = Samples.error.long) {}
         Group("In a group") {
             SelectRow(Samples.row.short, listOf("7 d", "30 d"), "7 d", { it }, "selectrow", description = Samples.about.short) {}
-            SelectRow(Samples.row.expected, listOf("7 d", "30 d"), "30 d", { it }, "selectrow") {}
+            SelectRow(Samples.row.expected, listOf("7 d", "30 d"), "30 d", { it }, "selectrow", hint = { Hint(Samples.explained.short, "selectrow_hint") }) {}
+            // Something to do with the list itself, under it.
+            SelectRow("Copy", Samples.months.take(2), Samples.months[1], { it }, "selectrow", footer = {
+                MenuAction("Refresh list", "selectrow_refresh") {}
+            }) {}
+        }
+    },
+    Specimen("ManyRow", Section.ROWS) {
+        var spoken by remember { mutableStateOf(Samples.months.take(1)) }
+        ManyRow("Months", Samples.months, spoken, { it }, "manyrow", description = Samples.about.expected) {
+            spoken = if (it in spoken) spoken - it else spoken + it
+        }
+    },
+    Specimen("FieldRow", Section.ROWS) {
+        var name by remember { mutableStateOf("phone") }
+        FieldRow("Name", name, { name = it }, "fieldrow", hint = { Hint(Samples.explained.short, "fieldrow_hint") })
+        FieldRow(Samples.row.expected, "", {}, "fieldrow", placeholder = "None", error = Samples.error.expected)
+    },
+    Specimen("RowIcons", Section.ROWS) {
+        listOf(Samples.about.expected, "").forEach { why ->
+            ActionRow(Samples.row.expected, why, canFail = false) {
+                RowIcons {
+                    IconButton(Icons.share, "Share", "rowicons_share") {}
+                    IconButton(Icons.restore, "Restore", "rowicons_restore") {}
+                }
+            }
+        }
+    },
+    Specimen("StepRow", Section.ROWS) {
+        Group("A value and its stepper in one row") {
+            var lines by remember { mutableIntStateOf(2000) }
+            StepRow("Log lines", lines, LINES, "steprow", step = LINES_STEP) { lines = it }
+            var wait by remember { mutableIntStateOf(30) }
+            StepRow("Wait for an answer", wait, 0..90, "steprow", step = 5, label = { "$it s" }, description = Samples.about.expected, hint = { Hint(Samples.explained.short, "steprow_hint") }) { wait = it }
+            StepRow(Samples.row.long, 1, 0..3, "steprow", error = Samples.error.expected) {}
+        }
+    },
+    Specimen("TabPager", Section.ROWS) {
+        var tab by remember { mutableStateOf(Samples.tabs[1][0]) }
+        TabPager(Samples.tabs[1], tab, { it }, "tabpager", onPick = { tab = it }) { page ->
+            Group(page) { repeat(Samples.tabs[1].indexOf(page) + 1) { LinkRow(Samples.row.expected, "linkrow", note = Said.Words(Samples.about.expected)) {} } }
         }
     },
     Specimen("Fold", Section.ROWS, plays = true) { play ->
@@ -118,11 +164,6 @@ val ROWS: List<Specimen> = listOf(
         }
         Rule()
         Tools(folds)
-        val limits = rememberFolds("log")
-        Group("A value, its stepper behind it") {
-            Limit("log", "Log lines", "lines", limits)
-            Limit("wait", "Wait for an answer", "seconds", limits)
-        }
         val narrow = rememberFolds("camera")
         Named("320 dp wide")
         Column(Modifier.width(NARROW / Ds.density.factor).border(Ds.theme.shape.hairline, Ds.palette.line)) { Tools(narrow) }
@@ -158,19 +199,6 @@ private fun ColumnScope.Tools(folds: Folds) {
                 }
                 BasicText(Samples.why.expected, Modifier.padding(horizontal = Ds.space.space2), style = Ds.type.micro)
             }
-        }
-    }
-}
-
-/** A limit: the value in force on the row, the next one in the stepper until it is applied. */
-@Composable
-private fun Limit(id: String, name: String, unit: String, folds: Folds) {
-    var now by remember { mutableIntStateOf(2000) }
-    Fold(name, "fold", folds, Modifier.testTag("fold-$id"), state = Said.Words("$now $unit"), key = id) {
-        var next by remember { mutableIntStateOf(now) }
-        Row(Modifier.fillMaxWidth().padding(horizontal = Ds.space.space2), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Stepper(next, LINES, "stepper", Modifier.testTag("stepper-$id"), step = LINES_STEP) { next = it }
-            Button("Apply", "limit_button", kind = ButtonKind.PRIMARY, enabled = next != now) { now = next }
         }
     }
 }

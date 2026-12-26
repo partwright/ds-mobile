@@ -118,8 +118,12 @@ that acts, in the same roles: `primary`, none and `danger`.
 Mobile only, for now:
 
 - `IconButton`: an icon over its word saves the width a phone lacks and a page has.
-- `SelectRow`: a choice of a few as a row that opens its menu; a page has the room for a `Select`
-  beside its label.
+- `RowIcons`: bare icons at a row's end; a page's rows have words for them.
+- `SelectRow`, `ManyRow`, `StepRow`, `FieldRow`: a control at the end of its own row; a page has
+  `Knob`'s label column for it.
+- `TabPager`: `Tabs` a finger also swipes between; a pointer has no swipe.
+- `HintLine`: a screen's own words cut to a line, the rest unfolding from a `Hint`; a page has the
+  room.
 - `LinkRow`: a row of settings that opens a screen, the line of a `Fold`; a page's `Link` is a word
   in its text, and a page has no stack of screens.
 - `KeyButton`, `Keys`: a key of an app's own keyboard and the group that shares its names and

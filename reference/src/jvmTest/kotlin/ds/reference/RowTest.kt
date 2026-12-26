@@ -28,13 +28,18 @@ import androidx.compose.ui.unit.toSize
 import ds.theme.Ds
 import ds.widgets.ActionRow
 import ds.widgets.CheckRow
+import ds.widgets.FieldRow
 import ds.widgets.Fold
 import ds.widgets.Folds
 import ds.widgets.Group
+import ds.widgets.Hint
 import ds.widgets.Knob
 import ds.widgets.LinkRow
 import ds.widgets.LocalFound
+import ds.widgets.ManyRow
 import ds.widgets.Said
+import ds.widgets.SelectRow
+import ds.widgets.StepRow
 import ds.widgets.Tone
 import ds.widgets.found
 import ds.widgets.rememberFolds
@@ -50,7 +55,7 @@ class RowTest {
 
     /** One line of value, one of micro, space1 above and below: coderote's Agent tools line. */
     @Test
-    fun aRowIsNoHigherThanItsTwoLinesAndNoLowerThanATarget() = looks.forEach { look ->
+    fun aRowIsNoHigherThanItsTwoLinesAndNoLowerThanTheLeast() = looks.forEach { look ->
         DENSITIES.forEach { density ->
             var space = 0f
             stage(look, density, content = {
@@ -65,28 +70,28 @@ class RowTest {
                 }
             }) {
                 val lines = box("value").height + box("micro").height + 2 * space
-                val target = density.target.value * density.factor * SCALE
-                // A small face at 75 % is lower than the least target.
+                val target = density.target.value * ROW_SHARE * density.factor * SCALE
+                // A name alone and a name with a note share one height.
                 val most = maxOf(lines, target)
                 listOf("bare", "words", "tag", "fold").forEach {
                     val high = box(it).height
-                    println("row ${look.label} ${density.percent} %% $it %.1f dp, at most %.1f, a target %.1f".format(high / SCALE, most / SCALE, target / SCALE))
+                    println("row ${look.label} ${density.percent} %% $it %.1f dp, at most %.1f, the least %.1f".format(high / SCALE, most / SCALE, target / SCALE))
                     assertTrue(high <= most + ROUNDING, "${look.label} ${density.percent} % $it: $high over $most px")
-                    assertTrue(high >= target - ROUNDING, "${look.label} ${density.percent} % $it: $high under a target, $target px")
+                    assertTrue(high >= target - ROUNDING, "${look.label} ${density.percent} % $it: $high under a row's least, $target px")
                 }
             }
         }
     }
 
     @Test
-    fun aNoteIsCutAtItsLinesAndWholeWithoutALimit() {
+    fun aNoteIsCutAtTwoLinesAndWholeWithoutALimit() {
         val said = listOf(Said.Words(Samples.explained.long), Said.Tag(Samples.explained.long, Tone.WARN))
         stage(content = {
             Column {
                 said.forEachIndexed { i, note ->
-                    LinkRow("Name", "row", Modifier.testTag("whole $i"), note) {}
-                    LinkRow("Name", "row", Modifier.testTag("link $i"), note, noteLines = 2) {}
-                    Fold("Name", "row", Folds(), Modifier.testTag("fold $i"), note, noteLines = 2) {}
+                    LinkRow("Name", "row", Modifier.testTag("whole $i"), note, noteLines = Int.MAX_VALUE) {}
+                    LinkRow("Name", "row", Modifier.testTag("link $i"), note) {}
+                    Fold("Name", "row", Folds(), Modifier.testTag("fold $i"), note) {}
                 }
                 LinkRow("Name", "row", Modifier.testTag("two"), Said.Words("one\ntwo")) {}
             }
@@ -104,8 +109,8 @@ class RowTest {
         val folds = Folds()
         stage(content = { if (grouped) Group("Three") { Three(folds) } else Column { Three(folds) } }) {
             val shut = boxes()
-            // One row wraps: in a group all are as high as it.
-            if (grouped) assertEquals(1, shut.values.map { it.height }.toSet().size, "$shut")
+            // One row wraps, and the others stay as low as their own words.
+            assertTrue(shut.getValue("a").height < shut.getValue("c").height, "$shut")
             tap("b")
             val open = boxes()
             assertEquals(shut["a"], open["a"], "above")
@@ -122,14 +127,14 @@ class RowTest {
         }
     }
 
-    /** A hairline under each row but the last, the open part's foot included. */
+    /** One, under the label: rows are divided by their own air. */
     @Test
-    fun aGroupsHairlinesFollowTheOpenPart() = stage(content = { Group(null) { Three(Folds("a")) } }) {
+    fun aGroupDrawsOneHairlineWhereItStarts() = stage(content = { Group("Three") { Three(Folds("a")) } }) {
         val pixels = onNodeWithTag(STAGE).captureToImage().toPixelMap()
-        val soft = LOOKS.first().palette.lineSoft
-        val lines = (0 until pixels.height).filter { pixels[0, it] == soft }
-        val expected = listOf("b", "c").flatMap { tag -> box(tag).top.toInt().let { listOf(it - 2, it - 1) } }
-        assertEquals(expected, lines)
+        val look = LOOKS.first().palette
+        val lines = (0 until pixels.height).filter { pixels[0, it] == look.line || pixels[0, it] == look.lineSoft }
+        val top = box("a").top.toInt()
+        assertEquals(listOf(top - 2, top - 1), lines)
     }
 
     /** A row closed above by a tap below may carry the tapped one off the top. */
@@ -158,6 +163,11 @@ class RowTest {
             "Knob" to { Knob("Knob") {} },
             "CheckRow" to { CheckRow("CheckRow", true, "row") {} },
             "Described" to { CheckRow("Described", true, "row", description = "Once.") {} },
+            "SelectRow" to { SelectRow("SelectRow", listOf("S", "M"), "S", { it }, "row") {} },
+            "Menu" to { SelectRow("Menu", Samples.months, "March", { it }, "row") {} },
+            "ManyRow" to { ManyRow("ManyRow", Samples.months, listOf("March"), { it }, "row") {} },
+            "FieldRow" to { FieldRow("FieldRow", "", {}, "row") },
+            "StepRow" to { StepRow("StepRow", 1, 0..3, "row") {} },
             "ActionRow" to { ActionRow("ActionRow", "Once.") {} },
             "LinkRow" to { LinkRow("LinkRow", "row") {} },
             // By a key of its own, and not by the name it shows.
@@ -221,6 +231,20 @@ class RowTest {
         }
     }
 
+    /** Its "?" ends the description, in the row's own air. */
+    @Test
+    fun aHintEndsTheLineAndRaisesNothing() = DENSITIES.forEach { density ->
+        stage(density = density, content = {
+            Column {
+                CheckRow("Plain", true, "row", Modifier.testTag("plain"), "Once.") {}
+                CheckRow("Hinted", true, "row", Modifier.testTag("hinted"), "Once.", hint = { Hint("More.", "hint", Modifier.testTag("mark")) }) {}
+            }
+        }) {
+            assertEquals(box("plain").height, box("hinted").height, ROUNDING, "${density.percent} %")
+            assertTrue(box("mark").center.x < box("hinted").center.x, "${density.percent} %: beside the words")
+        }
+    }
+
     @Composable
     private fun Three(folds: Folds) = listOf("a" to "Short", "b" to "Short", "c" to Samples.about.long).forEach { (key, note) ->
         Fold(key, "fold", folds, Modifier.testTag(key), Said.Words(note)) { Box(Modifier.fillMaxWidth().height(OPEN).testTag("body-$key")) }
@@ -237,6 +261,7 @@ class RowTest {
 
     private companion object {
         const val SCALE = 2f
+        const val ROW_SHARE = 1.2f
 
         // Each of a row's four parts is rounded to a pixel on its own.
         const val ROUNDING = 2f

@@ -31,6 +31,8 @@ import ds.widgets.Check
 import ds.widgets.CheckRow
 import ds.widgets.Group
 import ds.widgets.Hint
+import ds.widgets.HintLine
+import ds.widgets.InlineLink
 import ds.widgets.IconButton
 import ds.widgets.KeyButton
 import ds.widgets.KeyState
@@ -149,6 +151,10 @@ val SPECIMENS: List<Specimen> = listOf(
     Specimen("Hint", Section.INPUTS) {
         Side { Samples.explained.all.forEachIndexed { i, it -> Hint(it, "hint", Modifier.testTag("hint-$i")) } }
     },
+    Specimen("HintLine", Section.INPUTS) {
+        HintLine(Samples.about.expected, Samples.explained.long, "hintline")
+        HintLine(Samples.about.long, Samples.explained.short, "hintline")
+    },
     Specimen("Stepper", Section.INPUTS, plays = true) { play ->
         var n by remember { mutableIntStateOf(3) }
         LaunchedEffect(play) {
@@ -229,11 +235,13 @@ val SPECIMENS: List<Specimen> = listOf(
             CheckRow(label, on, "checkrow", Modifier.testTag("check-$i")) { on = !on }
         }
         CheckRow("Off", false, "checkrow_off", enabled = false) {}
+        CheckRow(Samples.check.expected, true, "checkrow", description = Samples.about.long, hint = { Hint(Samples.explained.long, "checkrow_hint") }) {}
+        CheckRow(Samples.check.expected, false, "checkrow", error = Samples.error.long) {}
         CheckRow("Off, and on", true, "checkrow_off_and_on", description = Samples.about.expected, enabled = false) {}
     },
     Specimen("Group", Section.CHOICES, plays = true) { play ->
         Samples.about.all.forEachIndexed { i, about ->
-            Group(listOf("Short", "Expected", "One wraps, all grow")[i]) {
+            Group(listOf("Short", "Expected", "One wraps, alone")[i]) {
                 Samples.check.all.take(if (i == 2) 3 else 2).forEachIndexed { row, label ->
                     var on by remember { mutableStateOf(row == 1) }
                     LaunchedEffect(play) {
@@ -368,6 +376,7 @@ val SPECIMENS: List<Specimen> = listOf(
         }
         // It cannot fail, so it keeps no line for an error.
         ActionRow(Samples.action.expected, Samples.why.expected, canFail = false) { Button("Show", "actionrow_button_show") {} }
+        ActionRow("Account", "Signed in.", canFail = false, links = listOf(InlineLink("Its key", "actionrow_link") {}, InlineLink("Own server", "actionrow_link") {})) { Button("Sign out", "actionrow_button_out") {} }
         // Install, wait, then fail once and succeed on the retry: the states an action row goes through.
         var state by remember { mutableIntStateOf(0) }
         var fraction by remember { mutableFloatStateOf(0f) }

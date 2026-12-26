@@ -7,9 +7,26 @@ line.
 
 - `LinkRow`, `Fold`, `CheckRow`, `SearchHits` and a dropdown's options grow `PressBloom`'s square
   from the touch, as an icon and a key do; a button of text still inverts.
-- `SelectRow`: a setting's name, its description and the picked value, opening its options under the
-  row in one tap.
-- `CheckRow` takes no `hint`: its `description` says the whole of it under the name.
+- `SelectRow`: a setting's name, its description and its options at the row's end: up to three short
+  ones as cells, more as a dropdown. `footer` is for what acts on the list, a `MenuAction`; `error`
+  stands in the description's place.
+- `ManyRow`: the same dropdown with ticks, for any of several. `FieldRow`: a short text typed in its
+  row. `StepRow`: a number changed in its own row. `Stepper` takes `label`, for a unit.
+- The control at a row's end has one width on every screen, 40 % of the window from 176 to 240 dp,
+  and is lower than one that stands alone.
+- A dropdown has a ground as well as an edge; its options have no lines between them.
+- `RowIcons`: the bare icon buttons at a row's end.
+- `TabPager`: `Tabs` with their pages, tapped or swiped.
+- `Hint` is a "?" that ends the line it explains, and unfolds its words under the row; alone it
+  still opens a card. `HintLine`: a line of a screen's words that ends in one.
+- A `Group` draws one hairline, under its label, and rows draw none.
+- `ActionRow` takes a `hint`, and `links` that end its reason; `LinkRow` and `Fold` take a `hint`;
+  `CheckRow` takes a `hint` and an `error`.
+- Rows of a `Group` keep their own heights: one that wraps no longer raises the rest.
+- A row's note is cut at two lines by default (`noteLines`); put the rest in `hint`.
+- `Select` with four options or more is always a dropdown, its list as wide as the longest option
+  and three and a half rows high; not given a fixed width, the box is as wide as its words too.
+- A `Knob`'s `hint` ends its description, or its label without one.
 - `Screen`'s `state` is nullable, `null` by default: without one the content starts under the bar.
   An app that passed nothing loses the empty band.
 

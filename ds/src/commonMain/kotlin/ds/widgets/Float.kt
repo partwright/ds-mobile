@@ -30,9 +30,9 @@ import kotlinx.coroutines.delay
 
 /**
  * Clear of the anchor by [gap], on the asked side when it fits there, else on the roomier one, and
- * [margin] inside the window's edges.
+ * [margin] inside the window's edges: centred on it or, [atEnd], in line with the end of a row's words.
  */
-internal class Beside(private val above: Boolean, private val gap: Int, private val margin: Int) : PopupPositionProvider {
+internal class Beside(private val above: Boolean, private val gap: Int, private val margin: Int, private val atEnd: Boolean = false) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         val over = anchorBounds.top - gap - popupContentSize.height
         val under = anchorBounds.bottom + gap
@@ -43,7 +43,11 @@ internal class Beside(private val above: Boolean, private val gap: Int, private 
             overFits -> above
             else -> anchorBounds.top > windowSize.height - anchorBounds.bottom
         }
-        val x = anchorBounds.center.x - popupContentSize.width / 2
+        val x = when {
+            !atEnd -> anchorBounds.center.x - popupContentSize.width / 2
+            layoutDirection == LayoutDirection.Ltr -> anchorBounds.right - margin - popupContentSize.width
+            else -> anchorBounds.left + margin
+        }
         return IntOffset(
             x.coerceIn(margin, (windowSize.width - margin - popupContentSize.width).coerceAtLeast(margin)),
             (if (up) over else under).coerceIn(0, (windowSize.height - popupContentSize.height).coerceAtLeast(0)),

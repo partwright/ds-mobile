@@ -1,7 +1,9 @@
 package ds.reference
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -25,9 +27,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -39,6 +43,7 @@ import ds.theme.DsTheme
 import ds.theme.DsWindow
 import ds.theme.Track
 import ds.theme.Tracked
+import ds.widgets.ActionRow
 import ds.widgets.Back
 import ds.widgets.Button
 import ds.widgets.CheckRow
@@ -48,15 +53,20 @@ import ds.widgets.Fold
 import ds.widgets.Grip
 import ds.widgets.Hint
 import ds.widgets.IconButton
+import ds.widgets.InlineLink
 import ds.widgets.KeyButton
 import ds.widgets.Knob
 import ds.widgets.LinkRow
+import ds.widgets.ManyRow
+import ds.widgets.MenuAction
 import ds.widgets.Reorder
 import ds.widgets.Said
 import ds.widgets.Screen
 import ds.widgets.SearchHits
 import ds.widgets.Select
+import ds.widgets.SelectRow
 import ds.widgets.Stepper
+import ds.widgets.TabPager
 import ds.widgets.Tabs
 import ds.widgets.Textarea
 import ds.widgets.TopBar
@@ -174,6 +184,11 @@ class TrackTest {
             Select(listOf("S", "M"), "S", { it }, "size") { ran() }
             Select(Samples.months, Samples.months[0], { it }, "month", Modifier.testTag("months")) { ran() }
             Tabs(listOf("General", "About"), "General", { it }, "page") { ran() }
+            SelectRow("Size", listOf("XS", "XL"), "XS", { it }, "row") { ran() }
+            SelectRow("Colour", listOf("Red", "Green", "Blue", "Black"), "Red", { it }, "menu", Modifier.testTag("menu"), footer = {
+                MenuAction("Refresh", "menu_refresh") { ran() }
+            }) { ran() }
+            ManyRow("Days", listOf("Mon", "Tue"), listOf("Mon"), { it }, "many", Modifier.testTag("many")) { ran() }
         }
     }) {
         says("size" to mapOf(Tracked.INDEX to "1"), CALLBACK) { tap("M") }
@@ -181,6 +196,32 @@ class TrackTest {
         // From a popup's window of its own.
         says("month" to mapOf(Tracked.INDEX to "2"), CALLBACK) { tap("March") }
         says("page" to mapOf(Tracked.INDEX to "1"), CALLBACK) { tap("About") }
+        says("row" to mapOf(Tracked.INDEX to "1"), CALLBACK) { tap("XL") }
+        says { tap("menu") }
+        says("menu" to mapOf(Tracked.INDEX to "1"), CALLBACK) { tap("Green") }
+        says { tap("menu") }
+        says("menu_refresh" to emptyMap<String, String>(), CALLBACK) { tap("Refresh") }
+        says("menu" to mapOf(Tracked.INDEX to "1"), CALLBACK) { tap("Green") }
+        says { tap("many") }
+        says("many" to mapOf(Tracked.INDEX to "1", Tracked.CHECKED to "true"), CALLBACK) { tap("Tue") }
+    }
+
+    @Test
+    fun aPagerReportsATapAndASwipeOnce() = staged({
+        var page by remember { mutableStateOf("One") }
+        TabPager(listOf("One", "Two", "Three"), page, { it }, "pager", onPick = { ran(); page = it }) {
+            Box(Modifier.fillMaxWidth().height(200.dp).testTag("page-$it"))
+        }
+    }) {
+        says("pager" to mapOf(Tracked.INDEX to "1"), CALLBACK) { tap("Two") }
+        says("pager" to mapOf(Tracked.INDEX to "2"), CALLBACK) { onNodeWithTag("page-Two").performTouchInput { swipeLeft() } }
+    }
+
+    @Test
+    fun aLinkInAReasonReportsItsTap() = staged({
+        ActionRow("Account", "", links = listOf(InlineLink("Its key", "key") { ran() })) {}
+    }) {
+        says("key" to emptyMap<String, String>(), CALLBACK) { onNodeWithText("Its key").performFirstLinkClick() }
     }
 
     @Test

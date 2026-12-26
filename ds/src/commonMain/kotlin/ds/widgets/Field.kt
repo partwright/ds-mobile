@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import ds.resources.Res
 import ds.resources.ds_less
 import ds.resources.ds_more
@@ -245,7 +247,7 @@ private fun rememberEdit(event: String): Edit {
 private fun Framed(typing: Boolean, failed: Boolean, align: Alignment, text: @Composable () -> Unit) {
     val edge = if (typing && !failed) Ds.palette.text else controlEdge(failed)
     Box(
-        Modifier.fillMaxWidth().heightIn(min = CONTROL).border(Ds.theme.shape.hairline * (if (typing) TYPING else 1), edge, Ds.corner).padding(Ds.space.space2, Ds.space.space1),
+        Modifier.fillMaxWidth().heightIn(min = HIGH).border(Ds.theme.shape.hairline * (if (typing) TYPING else 1), edge, Ds.corner).padding(if (LocalInRow.current) Ds.space.space1 else Ds.space.space2, if (LocalInRow.current) Dp.Hairline else Ds.space.space1),
         contentAlignment = align,
     ) { text() }
 }
@@ -283,25 +285,31 @@ fun Textarea(value: String, onChange: (String) -> Unit, event: String, modifier:
 /**
  * A number in [range], one [step] per tap: the web's number Input, as phones lack its arrows. At an
  * end of the range the button that would pass it is off. [event] reports a step with its direction,
- * which ends the buttons' test tags too: `keep_up`, `keep_down`.
+ * which ends the buttons' test tags too: `keep_up`, `keep_down`. [label] puts a unit to the number, in room
+ * for both ends of the range.
  */
 @Composable
-fun Stepper(value: Int, range: IntRange, event: String, modifier: Modifier = Modifier, step: Int = 1, onChange: (Int) -> Unit) {
+fun Stepper(value: Int, range: IntRange, event: String, modifier: Modifier = Modifier, step: Int = 1, label: @Composable (Int) -> String = { "$it" }, onChange: (Int) -> Unit) {
     val hairline = Ds.theme.shape.hairline
     val track = dsContext().track
     val failure = failure()
     val edge = controlEdge(failure != null)
+    val inRow = LocalInRow.current
     val move = { direction: String, to: Int ->
         track(event, mapOf(Tracked.DIRECTION to direction))
         onChange(to.coerceIn(range))
     }
     Row(
-        modifier.height(CONTROL).says(failure).clip(Ds.corner).border(hairline, edge, Ds.corner),
+        (if (inRow) modifier.width(KNOB) else modifier).height(HIGH).says(failure).clip(Ds.corner).border(hairline, edge, Ds.corner),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepCell("-", stringResource(Res.string.ds_less), "${event}_${Tracked.DOWN}", value > range.first) { move(Tracked.DOWN, value - step) }
         Box(Modifier.width(hairline).fillMaxHeight().background(edge))
-        BasicText("$value", Modifier.width(STEPPER_VALUE), style = Ds.type.value.copy(textAlign = TextAlign.Center), maxLines = 1)
+        // One width for every row's control, so the number has what the signs leave it.
+        val room = if (inRow) Modifier.weight(1f) else Modifier.widthIn(min = STEPPER_VALUE).padding(horizontal = Ds.space.space1)
+        Box(room, contentAlignment = Alignment.Center) {
+            Steady(label(value), Ds.type.value, reserve = if (inRow) emptyList() else listOf(label(range.first), label(range.last)))
+        }
         Box(Modifier.width(hairline).fillMaxHeight().background(edge))
         StepCell("+", stringResource(Res.string.ds_more), "${event}_${Tracked.UP}", value < range.last) { move(Tracked.UP, value + step) }
     }
@@ -309,6 +317,6 @@ fun Stepper(value: Int, range: IntRange, event: String, modifier: Modifier = Mod
 
 @Composable
 private fun StepCell(sign: String, name: String, tag: String, enabled: Boolean, onClick: () -> Unit) = Box(
-    Modifier.size(CONTROL).testTag(tag).clickable(enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = name },
+    Modifier.size(HIGH).testTag(tag).clickable(enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = name },
     contentAlignment = Alignment.Center,
 ) { Steady(sign, Ds.type.value.copy(color = if (enabled) Ds.palette.text else Ds.palette.muted).chosen(enabled), Modifier.clearAndSetSemantics {}) }

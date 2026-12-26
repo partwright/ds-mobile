@@ -46,6 +46,8 @@ import ds.widgets.Progress
 import ds.widgets.Said
 import ds.widgets.Select
 import ds.widgets.Settled
+import ds.widgets.SelectRow
+import ds.widgets.StepRow
 import ds.widgets.Stepper
 import ds.widgets.Tabs
 import ds.widgets.Tag
@@ -90,6 +92,14 @@ class JumpsTest {
         Case("CheckRow", listOf("check", "check")) {
             var on by remember { mutableStateOf(false) }
             CheckRow(Samples.check.expected, on, "checkrow", Modifier.testTag("check")) { on = !on }
+        },
+        Case("SelectRow, cells", listOf("M", "S")) {
+            var pick by remember { mutableStateOf("S") }
+            SelectRow("Size", listOf("S", "M"), pick, { it }, "selectrow") { pick = it }
+        },
+        Case("StepRow", listOf("steprow_up", "steprow_up")) {
+            var n by remember { mutableIntStateOf(8) }
+            StepRow("Count", n, 0..10, "steprow", label = { "$it s" }) { n = it }
         },
         Case("Stepper", listOf("stepper_up", "stepper_up")) {
             var n by remember { mutableIntStateOf(8) }

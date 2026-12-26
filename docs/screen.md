@@ -15,17 +15,14 @@ web half's philosophy](../../ds-web/docs/philosophy.md).
 - **A field asks for its note itself**: Compose brings what has the focus into view, and the note
   stands outside it. It asks again when the keyboard's inset changes, as a viewport that shrinks
   over the note alone tells nobody.
-- **`Group` measures a row twice**, on the deprecated `MultiMeasureLayout`: an app's row may have no
-  intrinsic height to ask for, and a height remembered for the next frame would jump.
-- **An open `Fold` stands outside the even height.** Its layout tells the `Group` how high the open
-  part is, through its parent data, `FoldPlan`; an alignment line would do it too, but reading one
-  while measuring sends the group round without end. The group evens the lines alone, puts each open
-  part under its own line, and the next row's hairline under that; the height a short row lacks goes
-  to its line. The fold is the group's direct child: a wrapper that drops the minimum height leaves
-  its line short.
-- **A row with a line under its name is 39, 51.5 or 65 dp** in mono at 75, 100 and 125 %, one
-  without is a target. A `Tag` there takes the height of plain words, so a note that turns into a
-  warning moves nothing; a note that comes and goes does, so give the row one always.
+- **A row takes its own height**, in a `Group` too, and an open `Fold`'s controls are part of it.
+  Rows evened to the highest made one long note look like four rows stuck half open.
+- **A note is two lines at most** (`NOTE_LINES`), an error whole. The "?" that ends it is inline
+  content the size of a letter with a target of its own round it, so it moves no line.
+- **A row is at least 1.2 targets high** (`ROW`), which holds a name and a line under it, or a name
+  and a control: rows are even until one wraps. A `Tag` there takes the height of plain words, so a
+  note that turns into a warning moves nothing; a note that comes and goes does, so give the row one
+  always.
 - **One `Folds` a screen**: the row that opens shuts the other, and its controls leave the
   composition. A long one shut above pulls the tapped row up; if that takes it off the screen, it
   scrolls back.
@@ -38,14 +35,14 @@ web half's philosophy](../../ds-web/docs/philosophy.md).
 - **Why a button is off is its state description**, not an action: Android runs no semantics action
   on a disabled node.
 - **The buttons are cut to one measure**, `DsDensity.button`: 48 dp at 100 %, growing with the
-  density, never under 36 of the screen. It is every `IconButton`'s square,
-  `Button`'s height and least width. The word stands under the square and never sets its size; its
-  room, `CELL`, holds ten letters of the widest face (Inter's «Отправлено», 62.1 dense dp), so a
-  row's squares keep equal steps. Two words at most, a line each; the lint checks literals. Broad
-  letters can pass ten and not fit (Inter's «Шифрование», 67 dp): such a word shrinks, never breaks.
-  `name`, the long press's toast, may be a whole phrase.
+  density, never under 36 of the screen. It is every `IconButton`'s square, `Button`'s height and
+  least width. The word stands under the square and never sets its size; its room, `CELL`, holds ten
+  letters of the widest face (Inter's «Отправлено», 62.1 dense dp), so a row's squares keep equal
+  steps. Two words at most, a line each; the lint checks literals. Broad letters can pass ten and
+  not fit (Inter's «Шифрование», 67 dp): such a word shrinks, never breaks. `name`, the long press's
+  toast, may be a whole phrase.
 - **Four named squares wrap on a narrow phone**, so `Screen`'s secondary actions are a `FlowRow`,
   not a `Row` that squeezes.
 - **A bar's buttons are bare**: in a `TopBar` a button, icon or text, is the same square with no
-  edge or fill at rest, and no word under an icon; the press still fills the whole square. A
-  button an app draws in its own bar gets none of this.
+  edge or fill at rest, and no word under an icon; the press still fills the whole square. A button
+  an app draws in its own bar gets none of this.
