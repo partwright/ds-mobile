@@ -24,6 +24,8 @@ import ds.theme.Ds
  * width is less than [NARROW]. Last a line is kept for what comes and goes: [details], such as a
  * Progress, or the [error] of the last attempt.
  * More than one line pushes the rows below: cut it short or put the rest behind a [Hint].
+ * An action that cannot fail gives the line up, [canFail] false: then an error or [details] push too.
+ * [key] is what a search finds the row by ([LocalFound]).
  */
 @Composable
 fun ActionRow(
@@ -31,6 +33,8 @@ fun ActionRow(
     why: String,
     modifier: Modifier = Modifier,
     error: String? = null,
+    canFail: Boolean = true,
+    key: String = title,
     details: @Composable ColumnScope.() -> Unit = {},
     action: @Composable () -> Unit,
 ) {
@@ -41,14 +45,14 @@ fun ActionRow(
                 BasicText(why, style = Ds.type.micro)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Ds.space.space2), verticalAlignment = Alignment.CenterVertically) { action() }
-            KeptLine {
+            KeptLine(kept = canFail || error != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) {
                     if (error != null) Note(error)
                     details()
                 }
             }
         },
-        modifier.fillMaxWidth(),
+        modifier.found(key).fillMaxWidth(),
         ActionPlan(Ds.space.space2, Ds.space.space1),
     )
     RowRule()
@@ -70,7 +74,7 @@ private data class ActionPlan(private val side: Dp, private val edge: Dp) : Meas
         val given = loose.offset(horizontal = -across)
         val said = words.measure(given)
         val kept = line.measure(if (given.hasBoundedWidth) given.copy(minWidth = given.maxWidth) else given)
-        val lineAt = said.height + if (under) act.height + y + LABEL_GAP.roundToPx() else 0
+        val lineAt = said.height + if (under) act.height + y + (if (kept.height > 0) LABEL_GAP.roundToPx() else 0) else 0
         val body = maxOf(lineAt + kept.height, act.height)
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(said.width, kept.width) + across + 2 * x
         val height = maxOf(body + 2 * y, constraints.minHeight)

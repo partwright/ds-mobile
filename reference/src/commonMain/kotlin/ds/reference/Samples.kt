@@ -63,5 +63,9 @@ object Samples {
     val settled = Sample("Done", "Installed", "Installed, configured, and already quietly judging your other apps")
     val action = Sample("Sync", "Install tools", "Install the tools that install the tools that the first tools forgot")
     val why = Sample("Once.", "Needed once, about 40 MB.", "Needed once, about 40 MB, which is roughly the size of the apology email we will send if it fails.")
+    val row = Sample("Keys", "Agent tools", "Everything the agent may touch while you are asleep, and the reasons it gave")
+    val unit = Sample("5 s", "2000 lines", "a hundred thousand lines")
+    val place = Sample("Tools", "Settings › Appearance", "Settings › Agents › Things agents do › Things agents did › Things nobody asked about")
+    val none = "Nothing by that name."
     val step = Sample("2/3", "2 of 3", "Step 2 of 3, or so the manual claims, and the manual has been wrong before")
 }

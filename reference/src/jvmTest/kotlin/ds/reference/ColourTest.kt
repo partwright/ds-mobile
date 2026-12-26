@@ -55,6 +55,17 @@ class ColourTest {
         }
     }
 
+    /** The row a search found, which is raised. */
+    @Test
+    fun wordsReadOnTheRaisedGround() = LOOKS.forEach { look ->
+        val ink = look.palette
+        listOf("text" to ink.text, "muted" to ink.muted, "ok" to ink.ok, "warn" to ink.warn, "danger" to ink.danger).forEach { (name, colour) ->
+            val ratio = ratio(colour, ink.surfaceHover)
+            println("raised ${look.label} $name %.2f".format(ratio))
+            assertTrue(ratio >= TEXT, "${look.label}: $name on raised at $ratio")
+        }
+    }
+
     /** A state's word reads on its tint, and on the sheet where it has none. */
     @Test
     fun aTagReadsInEveryTone() = LOOKS.forEach { look ->

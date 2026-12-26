@@ -69,7 +69,8 @@ with the mobile one, never beside it.
   undone happens at once, and its button becomes "Undo" this way.
 - **Messages fit a line**: an `error`, a detail or a progress has one line kept for it from the
   start, so a short one moves nothing. A longer one pushes what is below: cut it short, or put the
-  rest behind a `Hint`. `Knob(canFail = false)` gives the line up where nothing can go wrong.
+  rest behind a `Hint`. `canFail = false` on a `Knob` or an `ActionRow` gives the line up where
+  nothing can go wrong.
 - **A setting's words**: `description` in about 25 characters, which is what a 360 dp phone holds beside
   a (?) at 120 %; the rest behind a (?): `hint` is the text in a `CheckRow`, a `Hint(text, event)` in a
   `Knob`.
@@ -80,6 +81,12 @@ with the mobile one, never beside it.
 - **`IconButton` takes an `ImageVector`** of the app's own set (`vectorResource`), and its `name`.
 - **`Group`** takes rows of one kind: all are as high as the highest, so a knob among check rows
   stretches them. Each root composable in it is a row.
+- **A list of settings** is `LinkRow`s, which open a screen, and `Fold`s, which unfold under
+  themselves: one `rememberFolds()` for every fold on the screen. What stands at the end is
+  `Said.Words`, a value with its unit, or a `Said.Tag` with its `reserve`.
+- **Settings search**: match and rank in the app, draw the hits with `SearchHits`, provide the picked
+  row's key as `LocalFound` round its screen. The library's rows then scroll to themselves, stand
+  raised and unfold. The key is the row's name; pass `key` where two rows of a screen share one.
 - **`Screen`** fills a bounded height, usually the whole window, and pads the system bars and the
   keyboard itself: the activity calls `enableEdgeToEdge()`, and nothing around it scrolls. What its
   `state` slot holds is read, never tapped.

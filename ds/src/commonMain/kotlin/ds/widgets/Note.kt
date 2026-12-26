@@ -26,11 +26,11 @@ internal fun Note(error: String) {
 
 /**
  * A line of the small type's height, there before anything is in it, so one line of message moves
- * nothing; a longer one grows it.
+ * nothing; a longer one grows it. Not [kept], it is as high as what is in it.
  */
 @Composable
-internal fun KeptLine(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Box(modifier) {
-    BasicText("", Unseen, style = Ds.type.micro)
+internal fun KeptLine(modifier: Modifier = Modifier, kept: Boolean = true, content: @Composable () -> Unit) = Box(modifier) {
+    if (kept) BasicText("", Unseen, style = Ds.type.micro)
     content()
 }
 

@@ -26,6 +26,10 @@ tap "Whenever the moon agrees"
 tap id:cell-2-0
 wait id:cell-1-0
 shot 4-choices
+tap id:ROWS
+wait id:hit-3
+tap id:hit-1
+shot 10-rows
 tap id:ACTIONS
 wait id:play-Button
 tap id:play-Button

@@ -1,6 +1,7 @@
 package ds.reference
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -25,17 +26,23 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import ds.widgets.Back
 import ds.widgets.Button
 import ds.widgets.CheckRow
 import ds.widgets.Field
+import ds.widgets.Fold
+import ds.widgets.Folds
 import ds.widgets.Group
 import ds.widgets.Hint
 import ds.widgets.IconButton
 import ds.widgets.KeyButton
 import ds.widgets.KeyState
 import ds.widgets.Keys
+import ds.widgets.LinkRow
 import ds.widgets.Progress
+import ds.widgets.Said
+import ds.widgets.SearchHits
 import ds.widgets.Select
 import ds.widgets.StepBar
 import ds.widgets.Stepper
@@ -120,6 +127,34 @@ class SpokenTest {
             mark.performClick()
             mainClock.advanceTimeBy(SETTLE_MS)
             mark.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
+        }
+    }
+
+    @Test
+    fun aRowSaysItsNameNoteAndStateInOneAndWhetherItIsOpen() {
+        stage(content = {
+            Column {
+                LinkRow("Tools", "row", Modifier.testTag("link"), Said.Words("What agents may use"), Said.Tag("3 missing", Tone.DANGER)) {}
+                Fold("Log lines", "fold", Folds(), Modifier.testTag("fold"), state = Said.Words("2000 lines")) { BasicText("inside") }
+                SearchHits(listOf("Shell"), { it }, { "Tools" }, "Nothing", "hit") {}
+                SearchHits(emptyList<String>(), { it }, { it }, "Nothing", "hit") {}
+            }
+        }) {
+            // The arrow is drawn and never read.
+            onNodeWithTag("link").assert(role(Role.Button)).assertTextEquals("Tools", "What agents may use", "3 missing")
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.Expand))
+            val fold = onNodeWithTag("fold").assert(role(Role.Button)).assertTextEquals("Log lines", "2000 lines")
+            // What Android reads as "collapsed" and "expanded".
+            fold.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand)).assert(SemanticsMatcher.keyNotDefined(SemanticsActions.Collapse))
+            fold.performSemanticsAction(SemanticsActions.Expand)
+            mainClock.advanceTimeBy(SETTLE_MS)
+            onNodeWithText("inside").assertExists()
+            fold.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse)).assert(SemanticsMatcher.keyNotDefined(SemanticsActions.Expand))
+            fold.performSemanticsAction(SemanticsActions.Collapse)
+            mainClock.advanceTimeBy(SETTLE_MS)
+            onNodeWithText("inside").assertDoesNotExist()
+            onNodeWithTag("Shell").assert(role(Role.Button)).assertTextEquals("Shell", "Tools")
+            onNodeWithText("Nothing").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
         }
     }
 

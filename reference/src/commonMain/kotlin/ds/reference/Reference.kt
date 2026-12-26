@@ -47,6 +47,7 @@ enum class Section(val label: String) {
     CHROME("Chrome"),
     INPUTS("Inputs"),
     CHOICES("Choices"),
+    ROWS("Rows"),
     ACTIONS("Actions"),
     FEEDBACK("Feedback"),
     TYPE("Type"),

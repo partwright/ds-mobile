@@ -21,7 +21,10 @@ object Tracked {
     /** CheckRow: the state the tap asks for. */
     const val CHECKED = "checked"
 
-    /** Select, Tabs: the picked option's place in the list, from 0. */
+    /** Fold: the state the tap asks for. */
+    const val OPEN = "open"
+
+    /** Select, Tabs, SearchHits: the picked option's place in the list, from 0. */
     const val INDEX = "index"
 
     /** Reorder: a moved row's place before and after, from 0. */
