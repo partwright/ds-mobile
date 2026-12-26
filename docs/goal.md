@@ -69,8 +69,8 @@ skill holds the build rules; what this half takes from it:
   by one factor, 20, at which mono's spacing goes by 7 dp.
 - **Density is one multiplier**, the app's choice through `DsTheme`: a percent of normal, 75 to 125
   in steps of 5. Its range, floors, and target and button at 100 % come from the web half's
-  `schema.js`. `DsTheme` scales `LocalDensity`, so every dp and sp follows with no widget knowing, an
-  app's own layout included; the theme's sizes are those at 100 %. The system font scale is not
+  `schema.js`. `DsTheme` scales `LocalDensity`, so every dp and sp follows with no widget knowing,
+  an app's own layout included; the theme's sizes are those at 100 %. The system font scale is not
   read.
 - **What must not zoom says so itself**: `Unscaled` puts the screen's dp back and gives the
   multiplier to the text alone, hairline, target and press measured anew. `Keys` is built on it. A
@@ -121,6 +121,9 @@ Mobile only, for now:
   in its text, and a page has no stack of screens.
 - `KeyButton`, `Keys`: a key of an app's own keyboard and the group that shares its names and
   repeat; a page has the real one.
+- `KeyStrip`, `KeyPanel`, `FloatingWindow`: where such keys stand, over the system's keyboard, in
+  its place and over the screen; the app keeps which key is where.
+- `Swap`: places a finger arranges things in, where `Reorder` is a list's order.
 - `Settled`, `ActionRow`: what a button turns into, and the row around it; they follow `Button`.
 - `Group`: the web's is a fieldset inside `Knobs`, its form built from data; its own `Group` is a
   part of the reference page and another thing. Compose has no form to hang the rows on.
@@ -147,10 +150,10 @@ How a screen, its groups and its kept lines are laid out: [screen.md](screen.md)
 - **What a still cannot show** has its own tests beside the goldens: `JumpsTest` takes each widget
   through its states and fails when any box moves or resizes, and a new widget adds a case there;
   `TrackTest` what each widget reports, and that none of it is personal; `DensityTest` measures
-  targets, hairlines and nesting; `UnscaledTest` what does not zoom; `ColourTest` the contrast of edges, tags and the press in every
-  look; `SpokenTest` roles and states; `FloatsTest` how hints, toasts and dropdowns open; `RowTest`
-  how high a row is, what moves as one unfolds and where a search lands; `ScreenTest` where a
-  screen's actions stand, with and without a keyboard.
+  targets, hairlines and nesting; `UnscaledTest` what does not zoom; `ColourTest` the contrast of
+  edges, tags and the press in every look; `SpokenTest` roles and states; `FloatsTest` how hints,
+  toasts and dropdowns open; `RowTest` how high a row is, what moves as one unfolds and where a
+  search lands; `ScreenTest` where a screen's actions stand, with and without a keyboard.
 - **By an agent**: Compose Hot Reload's MCP server (`hotMcpServer`) screenshots, reads the semantic
   tree, clicks and reloads the running desktop app: the cheapest look at a widget; it needs the
   JetBrains Runtime, not set up yet. The review page (`scripts/review-page.py`, into

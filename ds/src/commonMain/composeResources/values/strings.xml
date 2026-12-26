@@ -12,4 +12,9 @@
     <string name="ds_drag">Drag to reorder</string>
     <string name="ds_move_up">Move up</string>
     <string name="ds_move_down">Move down</string>
+    <!-- A floating window's handle and its cross. -->
+    <string name="ds_move">Move</string>
+    <string name="ds_close">Close</string>
+    <!-- A place with nothing in it, where things are arranged. -->
+    <string name="ds_empty">Empty</string>
 </resources>

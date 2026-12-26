@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -42,6 +43,7 @@ import ds.widgets.Back
 import ds.widgets.Button
 import ds.widgets.CheckRow
 import ds.widgets.Field
+import ds.widgets.FloatingWindow
 import ds.widgets.Fold
 import ds.widgets.Grip
 import ds.widgets.Hint
@@ -58,6 +60,7 @@ import ds.widgets.Stepper
 import ds.widgets.Tabs
 import ds.widgets.Textarea
 import ds.widgets.TopBar
+import ds.widgets.WindowPlace
 import ds.widgets.rememberFolds
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -228,6 +231,31 @@ class TrackTest {
             onNodeWithTag("grip-c").performCustomAccessibilityActionWithLabel("Move up")
         }
         says { onNodeWithTag("grip-b").performTouchInput { click() } }
+    }
+
+    @Test
+    fun aWindowReportsItsMoveAndItsCloseAndNoPlace() = staged({
+        FloatingWindow(WindowPlace(0f, 0f), DpSize(100.dp, 50.dp), { ran() }, "window", Modifier.height(ROW_DP.dp * 5), onClose = { ran() }) {}
+    }) {
+        says("window" to emptyMap<String, String>(), CALLBACK) {
+            onNodeWithContentDescription("Move").performTouchInput {
+                down(center)
+                repeat(3) { moveBy(Offset(width.toFloat(), 0f)) }
+                up()
+            }
+        }
+        says("window" + Tracked.CLOSE to mapOf(Tracked.HELD to "false"), CALLBACK) { onNodeWithContentDescription("Close").performClick() }
+    }
+
+    /** The places alone: what stood in them may be a phrase someone wrote. */
+    @Test
+    fun aSwapReportsItsPlacesAndNeverTheThing() = staged({ Arranged() }) {
+        fun hold(tag: String) = onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnLongClick)
+        says { tap("cell-0") }
+        says("swap" to mapOf(Tracked.FROM to "0", Tracked.TO to "4")) { tap("cell-4") }
+        says("swap" to mapOf(Tracked.FROM to "1")) { hold("cell-1") }
+        says { tap("cell-1") }
+        says("swap" to mapOf(Tracked.TO to "1")) { onNodeWithContentDescription("Share").performClick() }
     }
 
     @Test

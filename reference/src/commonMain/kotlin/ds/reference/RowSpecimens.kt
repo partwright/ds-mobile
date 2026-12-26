@@ -1,5 +1,6 @@
 package ds.reference
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -20,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import ds.theme.Ds
@@ -49,6 +53,11 @@ private val LINES = 100..5000
 
 /** The narrowest phone, in real dp at every density. */
 private val NARROW = 320.dp
+
+@Composable
+private fun Mark(icon: ImageVector) = Image(icon, contentDescription = null, Modifier.size(MARK), colorFilter = ColorFilter.tint(Ds.palette.text))
+
+private val MARK = 16.dp
 
 /** The rows of a settings screen: what opens, what unfolds, what a search finds. */
 val ROWS: List<Specimen> = listOf(
@@ -81,6 +90,7 @@ val ROWS: List<Specimen> = listOf(
         LinkRow(Samples.row.expected, "linkrow", note = Said.Words(Samples.about.expected)) {}
         LinkRow(Samples.row.expected, "linkrow", note = Said.Words(Samples.about.expected), state = Said.Tag("3 missing", Tone.DANGER)) {}
         LinkRow(Samples.row.expected, "linkrow", state = Said.Words(Samples.unit.expected)) {}
+        LinkRow(Samples.row.expected, "linkrow", note = Said.Words(Samples.about.long), noteLines = 1, before = { Mark(Icons.share) }, after = { Mark(Icons.log) }) {}
         LinkRow(Samples.row.long, "linkrow", note = Said.Words(Samples.about.long), state = Said.Tag(Samples.tag.long, Tone.DANGER)) {}
         Group("In a group") {
             LinkRow(Samples.row.short, "linkrow", note = Said.Words(Samples.about.short)) {}

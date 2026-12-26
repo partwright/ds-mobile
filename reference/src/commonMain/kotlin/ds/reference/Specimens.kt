@@ -86,7 +86,7 @@ internal fun SampleKey(
 }
 
 @Composable
-private fun Symbol(icon: ImageVector, ink: Color) = Image(icon, contentDescription = null, Modifier.fillMaxSize(0.5f), colorFilter = ColorFilter.tint(ink))
+internal fun Symbol(icon: ImageVector, ink: Color) = Image(icon, contentDescription = null, Modifier.fillMaxSize(0.5f), colorFilter = ColorFilter.tint(ink))
 
 /** Every public widget of `:ds`, by group. */
 val SPECIMENS: List<Specimen> = listOf(
@@ -324,6 +324,7 @@ val SPECIMENS: List<Specimen> = listOf(
                 reserve = listOf("Delete", "Undo"),
             ) { gone = !gone }
             Button("Back up now", "iconbutton_beside") {}
+            IconButton(Icons.log, "Problems", "iconbutton_problems", ink = Ds.palette.warn, bare = true) {}
         }
     },
     Specimen("KeyButton", Section.ACTIONS) {
@@ -331,6 +332,9 @@ val SPECIMENS: List<Specimen> = listOf(
         Side {
             KeyState.entries.forEach { SampleKey(it.name.lowercase(), state = it) }
             SampleKey("Bare", raised = false)
+            KeyButton("Main", "key", Modifier.size(KEY_WIDE), filled = true, onTap = {}) { Symbol(Icons.share, it) }
+            // The app's own colours, and a word under the face that is not the name.
+            KeyButton("Undo the last edit", "key", Modifier.size(KEY_WIDE), ink = Ds.palette.muted, accent = Ds.palette.warn, onTap = {}) { Symbol(Icons.undo, it) }
             SampleKey("Repeats", repeats = true)
             SampleKey("Held", onHold = {})
         }
@@ -347,7 +351,7 @@ val SPECIMENS: List<Specimen> = listOf(
                     SampleKey("Esc", KeyTone.CANCEL)
                     SampleKey("Left", KeyTone.MOVE)
                     SampleKey("Новая запись", state = KeyState.ACTIVE)
-                    KeyButton("Phrase", "keys_phrase", Modifier.size(KEY_WIDE), onTap = {}) { BasicText("^C", style = Ds.type.value.copy(color = it)) }
+                    KeyButton("Control C", "keys_phrase", Modifier.size(KEY_WIDE), word = "Stop", onTap = {}) { BasicText("^C", style = Ds.type.value.copy(color = it)) }
                 }
             }
         }
@@ -398,6 +402,7 @@ val SPECIMENS: List<Specimen> = listOf(
         Side { tones.forEachIndexed { i, tone -> Tag(words[i], tone = tone) } }
         Side { Samples.tag.all.forEach { Tag(it, tone = Tone.DANGER) } }
         Side { Tag(Samples.tag.long) }
+        Side { listOf(Ds.type.micro, Ds.type.value, Ds.type.title).forEach { Tag("Busy", tone = Tone.BUSY, style = it) } }
         var at by remember { mutableIntStateOf(0) }
         LaunchedEffect(play) {
             if (play == 0) return@LaunchedEffect
@@ -469,4 +474,4 @@ val SPECIMENS: List<Specimen> = listOf(
             Screen(Samples.title.expected, onBack = Back("back") {}, state = { Tag("Up to date", tone = Tone.OK) }, keyboard = keys) { LongList("screen-read") }
         }
     },
-) + ROWS
+) + ROWS + KEYBOARDS

@@ -165,6 +165,7 @@ class JumpsTest {
                 }
             }
         },
+        Case("Swap, picked up, traded, moved", listOf("cell-0", "cell-1", "cell-0", "cell-4")) { Arranged() },
         Case("Hint, opened", listOf("hint")) { Hint(Samples.explained.long, "hint", Modifier.testTag("hint")) },
         Case("Progress, finished, failed, unknown", listOf(null, null, null)) { step ->
             if (step == 3) Progress(null) else Progress(listOf(0.4f, 1f, 0.6f)[step], failed = step == 2)

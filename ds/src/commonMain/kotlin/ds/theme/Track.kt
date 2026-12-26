@@ -27,7 +27,7 @@ object Tracked {
     /** Select, Tabs, SearchHits: the picked option's place in the list, from 0. */
     const val INDEX = "index"
 
-    /** Reorder: a moved row's place before and after, from 0. */
+    /** Reorder, Swap: a moved thing's place before and after, from 0; a Swap leaves out the one it has not. */
     const val FROM = "from"
     const val TO = "to"
 
@@ -43,4 +43,7 @@ object Tracked {
 
     /** Ends the event of a CheckRow's (?): opening it is not a toggle, so it does not count as one. */
     const val HINT = "_hint"
+
+    /** Ends the event of a FloatingWindow's cross. */
+    const val CLOSE = "_close"
 }

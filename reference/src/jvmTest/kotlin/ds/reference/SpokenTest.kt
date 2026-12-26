@@ -1,13 +1,19 @@
 package ds.reference
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -27,10 +33,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import ds.widgets.Back
 import ds.widgets.Button
 import ds.widgets.CheckRow
 import ds.widgets.Field
+import ds.widgets.FloatingWindow
 import ds.widgets.Fold
 import ds.widgets.Folds
 import ds.widgets.Group
@@ -50,6 +59,7 @@ import ds.widgets.Tabs
 import ds.widgets.Tag
 import ds.widgets.Tone
 import ds.widgets.TopBar
+import ds.widgets.WindowPlace
 import java.io.File
 import java.util.Locale
 import kotlin.test.Test
@@ -158,6 +168,20 @@ class SpokenTest {
         }
     }
 
+    /** A mark that names itself is said with the row, one that does not is not a stop of its own. */
+    @Test
+    fun aRowsMarkIsPartOfItOrSilent() = stage(content = {
+        val named = @Composable { Box(Modifier.size(12.dp).semantics { contentDescription = "Claude" }) }
+        val silent = @Composable { Box(Modifier.size(12.dp).testTag("silent")) }
+        Column {
+            LinkRow("Usage", "row", Modifier.testTag("link"), before = named, after = silent) {}
+            Fold("Usage", "row", Folds(), Modifier.testTag("fold"), before = silent, after = named) {}
+        }
+    }) {
+        listOf("link", "fold").forEach { onNodeWithTag(it).assertContentDescriptionEquals("Claude").assertTextEquals("Usage") }
+        onNodeWithTag("silent").assertDoesNotExist()
+    }
+
     @Test
     fun aKeySaysItsNameItsStateAndItsOwnHold() = stage(content = {
         Keys(named = true) {
@@ -172,6 +196,20 @@ class SpokenTest {
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected).not()).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick).not())
         onNodeWithTag("armed").assertIsSelected().assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
         onNodeWithTag("picture").assertContentDescriptionEquals("Picture").assertHasNoClickAction()
+    }
+
+    /** Everything a finger does to a place, a screen reader does by its actions. */
+    @Test
+    fun aSwapSaysWhatIsInAPlaceAndThatItIsPickedUp() = stage(content = { Arranged(movable = { it != 0 }) }) {
+        val hold = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+        onNodeWithTag("cell-0").assertContentDescriptionEquals("Log").assertHasNoClickAction().assert(hold.not())
+        onNodeWithTag("cell-1").assert(role(Role.Button)).assertContentDescriptionEquals("Enter").assert(hold)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected).not()).performSemanticsAction(SemanticsActions.OnClick)
+        mainClock.advanceTimeBy(SETTLE_MS)
+        onNodeWithTag("cell-1").assertIsSelected()
+        onNodeWithTag("cell-4").assertContentDescriptionEquals("Empty").performSemanticsAction(SemanticsActions.OnLongClick)
+        mainClock.advanceTimeBy(SETTLE_MS)
+        onNodeWithTag("cell-0").assertContentDescriptionEquals("Back")
     }
 
     @Test
@@ -199,6 +237,8 @@ class SpokenTest {
                     Hint("Once.", "hint", Modifier.testTag("hint"))
                     Stepper(1, 0..3, "keep") {}
                     StepBar(1, 3) {}
+                    FloatingWindow(WindowPlace(0f, 0f), DpSize(100.dp, 50.dp), {}, "window", Modifier.height(100.dp), onClose = {}) {}
+                    Arranged()
                 }
             }) {
                 onNodeWithTag("arrow").assert(role(Role.Button)).assertContentDescriptionEquals("Назад")
@@ -206,6 +246,8 @@ class SpokenTest {
                 onNodeWithTag("keep_down").assertContentDescriptionEquals("Уменьшить")
                 onNodeWithTag("keep_up").assertContentDescriptionEquals("Увеличить")
                 onNodeWithText("1 из 3").assertExists()
+                listOf("Переместить", "Закрыть").forEach { onNodeWithContentDescription(it).assertExists() }
+                onNodeWithTag("cell-4").assertContentDescriptionEquals("Пусто")
             }
         } finally {
             Locale.setDefault(system)

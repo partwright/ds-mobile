@@ -1,5 +1,29 @@
 # ds-mobile
 
+## Unreleased
+
+What a keyboard of an app's own is built on; its keys, their order and its storage stay in the app.
+
+- `KeyStrip`: the row above a keyboard, its cells narrowing together and then scrolling, the fixed
+  ones at the right staying square.
+- `KeyPanel`: the surface in a keyboard's place, for anything drawn into it, or with a grid of
+  cells.
+- `FloatingWindow`: a window dragged by its handle and kept inside its box; it is given a
+  `WindowPlace` and gives the new one back at the drop. `Tracked.CLOSE` ends its cross's event.
+- `Swap`: places a person arranges by tapping two to trade them, holding one to empty it and tapping
+  an empty one to fill it. It reports the places, never the thing.
+- All four are unscaled by themselves.
+- `KeyButton` takes the app's own `ink` and `accent`, `filled` for the one main key, and a `word`
+  under the face other than its spoken name, or none.
+- `Tag` takes a `style`; its square follows the size, and the text floor holds.
+- `Field` and `Textarea` keep what is typed, and the cursor, while a store answers late. A field
+  left shows the app's value, so one that refuses a letter by keeping the old value shows it until
+  then.
+- `IconButton` takes an `ink` of the app's own, and `bare` to stand without its box outside a
+  `TopBar` too.
+- `LinkRow` and `Fold` take a small mark `before` and `after` the name, a logo for one.
+- `LinkRow` and `Fold` cut their note at `noteLines`, unlimited by default.
+
 ## 0.9.0 - 2026-12-26
 
 - `Unscaled { }` keeps the screen's dp inside at any density, its text still following; `Scaled { }`

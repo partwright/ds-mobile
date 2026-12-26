@@ -74,6 +74,20 @@ with the mobile one, never beside it.
 - **Keys**: `KeyButton` in a `Keys(named, repeat)`, sized in dp of the screen. On Android make its
   `KeyRepeat` from `ViewConfiguration.getKeyRepeatTimeout()` and `getKeyRepeatDelay()`: Compose does
   not read that setting. Keys that type text share one `event`: one each would report what is typed.
+  A colour the theme has no role for is the key's `accent`, a keyboard that stands back gives its
+  keys `ink = Ds.palette.muted`, and a face that is words already passes `word = null`.
+- **A keyboard of the app's own** is keys in a container, each drawing any content and unscaled by
+  itself: `KeyStrip` over the system's keyboard, `KeyPanel` in its place, `FloatingWindow` over the
+  screen. The app keeps which key is where. `StripCell.plate` goes to `KeyButton`'s `plate`, so
+  narrowed keys press alike. `FloatingWindow` moves in the box its `modifier` gives: pad that, not
+  the window. Trading the panel for the system's keyboard without a jump is the app's.
+- **Arranging** is `Swap`, over any list of places: `surface` lays the cells out in the container
+  they are arranged for, with `scrolls = false` on a `KeyPanel` and no insets inside a screen that
+  scrolls. What it draws is a picture: a `KeyButton` there would take the tap. `offered` is what
+  stands nowhere, and is the only way back for a thing taken out, so never leave one out of it.
+- **A field over a store** passes the stored value and saves on every change; the lag between them
+  is the library's. Text the app changes shows at once; what is wrong is said in `error`, not
+  refused.
 - **Words that change in place**: a `Button`, `IconButton` or `Tag` that will say something else
   lists it in `reserve`, and so does the `Settled` that replaces a button. An action that can be
   undone happens at once, and its button becomes "Undo" this way.
