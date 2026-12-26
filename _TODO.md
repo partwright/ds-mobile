@@ -159,3 +159,6 @@ Each answer goes into the web half's `docs/philosophy.md` as a rule of the style
 
 26.12.26 · impact: high · effort: 4h
 - ⏱️ Library tests take a minute, still unacceptable: split JumpsTest, GoldensTest and ColourTest's bloom, reuse one scene, draw fewer frames.
+
+26.12.26 · impact: low · effort: 15m
+- 🧾 Declare `screenshots/` as an input of `:reference:jvmTest`: a golden changed alone keeps the old green result.

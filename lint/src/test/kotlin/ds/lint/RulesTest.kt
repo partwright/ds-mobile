@@ -51,7 +51,9 @@ class RulesTest {
     fun theLibraryObeysItsOwnLint() {
         val sources = System.getProperty("ds.sources").split(File.pathSeparator).map(::File)
         val found = sources.flatMap { root -> root.walk().filter { it.extension == "kt" }.toList() }.flatMap { file ->
-            listOf(NoColorLiteral(), NoUnitLiteral(), NoMaterialImport(), IconWordFits()).flatMap { rule ->
+            // A size in a test is its input, not the style's look.
+            val units = listOf(NoUnitLiteral()).takeUnless { "jvmTest" in file.path }.orEmpty()
+            (units + listOf(NoColorLiteral(), NoMaterialImport(), IconWordFits())).flatMap { rule ->
                 rule.lint(file.readText()).map { "${file.name}: ${it.message}" }
             }
         }

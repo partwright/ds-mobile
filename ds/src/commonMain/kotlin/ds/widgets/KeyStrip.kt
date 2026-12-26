@@ -52,7 +52,7 @@ fun KeyStrip(
         val rule = Ds.theme.shape.hairline
         BoxWithConstraints(Modifier.fillMaxWidth().then(Asked((high + gap) * fixed + least, (high + gap) * (count + fixed), high)).height(high)) {
             // Each cell is followed by a gap but the last; the rule brings one of its own.
-            val room = maxWidth - (high + gap) * fixed - gap * count - if (fixed > 0) rule + gap else 0.dp
+            val room = maxWidth - (high + gap) * fixed - gap * count - if (fixed > 0) rule + gap else NO_RULE
             val width = if (count == 0) high else (room / count).coerceIn(least, high)
             val plate = minOf(high * PLATE_SHARE, width)
             Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
@@ -74,5 +74,6 @@ private fun Slot(cell: StripCell, content: @Composable (StripCell) -> Unit) =
 
 // Tuned by finger in coderote.
 private val NARROWEST = 33.dp
+private val NO_RULE = 0.dp
 private val STRIP_GAP = 2.dp
 private const val PLATE_SHARE = 0.77f

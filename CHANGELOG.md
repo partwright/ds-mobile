@@ -1,5 +1,12 @@
 # ds-mobile
 
+## 0.10.1 - 2026-12-26
+
+Nothing for an app to change; 0.10.0 as GitHub builds it.
+
+- The gate runs the lint again whenever the library's sources change: it kept an old green result,
+  so 0.10.0 was tagged with a size its own lint refuses, and its release did not build.
+
 ## 0.10.0 - 2026-12-26
 
 What a keyboard of an app's own is built on; its keys, their order and its storage stay in the app.

@@ -4,7 +4,7 @@ plugins {
 
 // The consumer lint: detekt rules an app adds with detektPlugins(project(":lint")) through includeBuild.
 group = "ink.partwright"
-version = "0.10.0"
+version = "0.10.1"
 
 dependencies {
     compileOnly(libs.detekt.api)
@@ -18,6 +18,8 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    val root = rootProject.layout.projectDirectory
-    systemProperty("ds.sources", listOf("ds/src", "reference/src").joinToString(File.pathSeparator) { root.dir(it).asFile.path })
+    val sources = listOf("ds/src", "reference/src").map { rootProject.layout.projectDirectory.dir(it) }
+    systemProperty("ds.sources", sources.joinToString(File.pathSeparator) { it.asFile.path })
+    // Read by path at run time: undeclared, a change there left the last green result standing.
+    inputs.files(sources).withPropertyName("linted").withPathSensitivity(PathSensitivity.RELATIVE)
 }
