@@ -38,7 +38,11 @@ compose.desktop {
 
 // The goldens: `-Pgoldens=record` rewrites screenshots/, the default compares with them.
 tasks.named<Test>("jvmTest") {
+    // By class, and no more: a fork takes up to 2 GB, and the longest class sets the time.
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(1, FORKS)
     systemProperty("ds.screenshots", rootProject.layout.projectDirectory.dir("screenshots").asFile.path)
     systemProperty("ds.goldens", providers.gradleProperty("goldens").getOrElse("compare"))
     systemProperty("ds.widgets", rootProject.layout.projectDirectory.dir("ds/src/commonMain/kotlin/ds/widgets").asFile.path)
 }
+
+private val FORKS = 4
