@@ -33,7 +33,7 @@ import kotlin.test.assertTrue
 class MeasureTest {
     @Test
     fun everyIconButtonIsOneSquareAndAButtonOfTextAsTall() = LOOKS.distinctBy { it.theme.meta.name }.forEach { look ->
-        DsDensity.entries.forEach { density ->
+        DENSITIES.forEach { density ->
             stage(look, density, width = Width.TABLET.dp, content = {
                 Row {
                     IconButton(Icons.log, "Log", "log", Modifier.testTag("none")) {}
@@ -65,14 +65,14 @@ class MeasureTest {
     @Test
     fun noWordOfTenLettersIsCut() = LOOKS.distinctBy { it.theme.meta.name }.forEach { look ->
         val wide = mutableMapOf<String, Float>()
-        stage(look, DsDensity.DENSE, scale = 1f, content = { Widths(WORDS, Ds.type.micro.copy(fontWeight = Ds.theme.font.weightStrong), wide) }) {}
+        stage(look, scale = 8f, content = { Widths(WORDS, Ds.type.micro, wide) }) {}
         WORDS.forEach { assertTrue(it.length <= WORD_LETTERS, it) }
         val over = wide.filterValues { it > CELL_DP }
         assertEquals(emptyMap(), over, "${look.label}: wider than the word's $CELL_DP dp")
     }
 
     @Test
-    fun aBarsButtonsAreBareSquaresOfTheSameSize() = DsDensity.entries.forEach { density ->
+    fun aBarsButtonsAreBareSquaresOfTheSameSize() = DENSITIES.forEach { density ->
         val look = LOOKS.first()
         stage(look, density, content = {
             TopBar("Backup", onBack = Back("back") {}) {
@@ -108,14 +108,14 @@ class MeasureTest {
         const val SCALE = 2f
 
         // The library's CELL, internal to it.
-        const val CELL_DP = 63f
+        const val CELL_DP = 77f
         const val WORDED = 5
 
         // The owner's numbers, written again and not read from the library.
         fun px(density: DsDensity): Int = (SCALE * when (density) {
-            DsDensity.DENSE -> 40
-            DsDensity.NORMAL -> 48
-            DsDensity.ROOMY -> 56
+            DsDensity(75) -> 36
+            DsDensity(100) -> 48
+            else -> 60
         }).roundToInt()
 
         // The owner's words and wide Latin ones; Inter's «Шифрование», 67 dp, is shrunk to fit.

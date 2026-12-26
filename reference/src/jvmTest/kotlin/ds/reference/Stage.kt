@@ -27,6 +27,9 @@ import ds.tokens.PaletteTokens
 /** The tag of the box every [stage] draws in. */
 const val STAGE = "stage"
 
+/** The ends of the range and its middle: what holds at these holds between. */
+val DENSITIES = listOf(75, 100, 125).map(::DsDensity)
+
 /** Past every state change's tween, in ms. */
 const val SETTLE_MS = 1000L
 

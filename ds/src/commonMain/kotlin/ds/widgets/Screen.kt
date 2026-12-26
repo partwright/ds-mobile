@@ -149,7 +149,7 @@ private fun Actions(secondary: (@Composable RowScope.() -> Unit)?, main: (@Compo
         verticalArrangement = Arrangement.spacedBy(Ds.space.space1),
     ) {
         if (secondary != null) {
-            // Four squares wrap on a narrow or roomy phone instead of squeezing.
+            // Four squares wrap on a narrow phone or at a high density instead of squeezing.
             FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(Ds.space.space1), Arrangement.spacedBy(Ds.space.space1)) { secondary() }
         }
         if (main != null) Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { main() }
