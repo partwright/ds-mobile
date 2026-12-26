@@ -19,6 +19,8 @@ subagents write the code, one branch each. After a compaction, read this page ag
   list), `press` (bloom, key button, name switch, `Spinner`, the `IconButton`, `Tag` and `Label`
   entries). Merge order: density, row, press; goldens recaptured after each merge.
 - Steps 2 to 5: not started.
+- **No emulator checks and no walker for now** (the owner): slow and dear for what they show at this
+  stage. Every subagent's brief says so; desktop goldens and tests carry the proof.
 
 ## Where it stands
 
@@ -159,7 +161,8 @@ Each step ends with its gate green and can ship alone.
 5. **Keyboards** into the library with their keys, tag 0.9.0, then coderote passes its drawables and
    actions. Last, because the owner types on them all day and nothing else waits for it.
 
-Shots before and after: `SettingsShotsTest` through coderote's `scripts/ui-test.sh`, on an emulator.
+Shots before and after, only once the owner asks: `SettingsShotsTest` through coderote's
+`scripts/ui-test.sh`, on an emulator.
 
 ## Cost
 
