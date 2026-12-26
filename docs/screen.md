@@ -11,12 +11,27 @@ web half's philosophy](../../ds-web/docs/philosophy.md).
   continuous function of its height. A window too short for both scrolls as a whole.
 - **Nothing jumps** is bought with empty lines: `Knob`, `Field`, `Textarea` and `ActionRow` keep one
   for a message. A field inside a knob says its error on the knob's, or there would be two, and a
-  knob's own error wins over it; a knob that cannot fail gives its up (`canFail`).
+  knob's own error wins over it; a knob or an action that cannot fail gives its up (`canFail`).
 - **A field asks for its note itself**: Compose brings what has the focus into view, and the note
   stands outside it. It asks again when the keyboard's inset changes, as a viewport that shrinks
   over the note alone tells nobody.
 - **`Group` measures a row twice**, on the deprecated `MultiMeasureLayout`: an app's row may have no
   intrinsic height to ask for, and a height remembered for the next frame would jump.
+- **An open `Fold` stands outside the even height.** Its layout tells the `Group` how high the open
+  part is, through its parent data, `FoldPlan`; an alignment line would do it too, but reading one
+  while measuring sends the group round without end. The group evens the lines alone, puts each open part under
+  its own line, and the next row's hairline under that; the height a short row lacks goes to its
+  line. The fold is the group's direct child: a wrapper that drops the minimum height leaves its line
+  short.
+- **A row is 41.5, 51 or 59 dp** in mono with a line under its name, a target without one. A `Tag` there takes
+  the height of plain words, so a note that turns into a warning moves nothing; a note that comes and
+  goes does, so give the row one always.
+- **One `Folds` a screen**: the row that opens shuts the other, and its controls leave the
+  composition. A long one shut above pulls the tapped row up; if that takes it off the screen, it
+  scrolls back.
+- **A search raises a row by its key** (`LocalFound`), which is the name the row shows until it is
+  given another. The rows look for it themselves; `Modifier.found` is for an app's own. The ground is
+  `surfaceHover`: on `raised` muted words fall to 4.1:1 in Catppuccin's dark.
 - **Every widget answers `IntrinsicSize`**, so none subcomposes in a parent's sight: `Knob` and
   `Screen` measure in plain layouts, and `Select`, which composes only what fits, answers from the
   widths of its options.

@@ -93,13 +93,17 @@ the web lacks. A need found on one platform is a candidate for the other. The ga
 this list yet ([`_TODO.md`](../_TODO.md)).
 
 Twins under one name: `Rule`, `Label`, `Knob`, `Check`, `Select`, `Textarea`, `Tabs`, `Tag`,
-`Progress` and `Hint`, whose mark hangs on a setting here and on a word there. `Field` is the web's
+`Progress` and `Hint`, whose mark hangs on a setting here and on a word there. `Fold` shuts a row's
+controls under its line, where the web's shuts a console's records, and only one is open at a time;
+`SearchHits` is the list the web's `search.js` draws. `Field` is the web's
 `Input`; `Stepper` its number input, a phone's keyboard having no arrows; `CheckRow` its switch
 knob; `Button` its `Tag` that acts, in the same roles: `primary`, none and `danger`.
 
 Mobile only, for now:
 
 - `IconButton`: an icon over its word saves the width a phone lacks and a page has.
+- `LinkRow`: a row of settings that opens a screen, the line of a `Fold`; a page's `Link` is a word in
+  its text, and a page has no stack of screens.
 - `Settled`, `ActionRow`: what a button turns into, and the row around it; they follow `Button`.
 - `Group`: the web's is a fieldset inside `Knobs`, its form built from data; its own `Group` is a
   part of the reference page and another thing. Compose has no form to hang the rows on.
@@ -127,7 +131,8 @@ How a screen, its groups and its kept lines are laid out: [screen.md](screen.md)
   through its states and fails when any box moves or resizes, and a new widget adds a case there;
   `TrackTest` what each widget reports, and that none of it is personal; `DensityTest` measures
   targets, hairlines and nesting; `ColourTest` the contrast of edges, tags and the press in every
-  look; `SpokenTest` roles and states; `FloatsTest` how hints, toasts and dropdowns open;
+  look; `SpokenTest` roles and states; `FloatsTest` how hints, toasts and dropdowns open; `RowTest` how high a row is, what moves as one
+  unfolds and where a search lands;
   `ScreenTest` where a screen's actions stand, with and without a keyboard.
 - **By an agent**: Compose Hot Reload's MCP server (`hotMcpServer`) screenshots, reads the semantic
   tree, clicks and reloads the running desktop app: the cheapest look at a widget; it needs the

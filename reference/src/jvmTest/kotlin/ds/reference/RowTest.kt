@@ -1,0 +1,225 @@
+package ds.reference
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.DesktopComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
+import ds.theme.Ds
+import ds.theme.DsDensity
+import ds.widgets.ActionRow
+import ds.widgets.CheckRow
+import ds.widgets.Fold
+import ds.widgets.Folds
+import ds.widgets.Group
+import ds.widgets.Knob
+import ds.widgets.LinkRow
+import ds.widgets.LocalFound
+import ds.widgets.Said
+import ds.widgets.Tone
+import ds.widgets.found
+import ds.widgets.rememberFolds
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The rows of a settings screen: how high, what moves as one opens, and where a search lands. */
+@OptIn(ExperimentalTestApi::class)
+class RowTest {
+    private val looks = LOOKS.distinctBy { it.theme.meta.name }
+
+    /** One line of value, one of micro, space1 above and below: coderote's Agent tools line. */
+    @Test
+    fun aRowIsNoHigherThanItsTwoLinesAndNoLowerThanATarget() = looks.forEach { look ->
+        DsDensity.entries.forEach { density ->
+            var space = 0f
+            stage(look, density, content = {
+                space = Ds.space.space1.value * density.factor * SCALE
+                Column {
+                    BasicText("Name", Modifier.testTag("value"), style = Ds.type.value)
+                    BasicText("Note", Modifier.testTag("micro"), style = Ds.type.micro)
+                    LinkRow("Name", "row", Modifier.testTag("bare")) {}
+                    LinkRow("Name", "row", Modifier.testTag("words"), Said.Words("Note"), Said.Words("2000 lines")) {}
+                    LinkRow("Name", "row", Modifier.testTag("tag"), Said.Tag("No key", Tone.WARN), Said.Tag("Failed", Tone.DANGER)) {}
+                    Fold("Name", "row", Folds(), Modifier.testTag("fold"), Said.Words("Note"), Said.Tag("On", Tone.OK)) {}
+                }
+            }) {
+                val most = box("value").height + box("micro").height + 2 * space
+                val target = density.target * SCALE
+                listOf("bare", "words", "tag", "fold").forEach {
+                    val high = box(it).height
+                    println("row ${look.label} $density $it %.1f dp, at most %.1f, a target %.1f".format(high / SCALE, most / SCALE, target / SCALE))
+                    assertTrue(high <= most + ROUNDING, "${look.label} $density $it: $high over $most px")
+                    assertTrue(high >= target - ROUNDING, "${look.label} $density $it: $high under a target, $target px")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun openingMovesOnlyWhatIsBelowAndClosesTheOther() = listOf(true, false).forEach { grouped ->
+        val folds = Folds()
+        stage(content = { if (grouped) Group("Three") { Three(folds) } else Column { Three(folds) } }) {
+            val shut = boxes()
+            // One row wraps: in a group all are as high as it.
+            if (grouped) assertEquals(1, shut.values.map { it.height }.toSet().size, "$shut")
+            tap("b")
+            val open = boxes()
+            assertEquals(shut["a"], open["a"], "above")
+            assertEquals(shut["b"], open["b"], "the row itself")
+            assertEquals(shut.getValue("c").height, open.getValue("c").height, "the row below keeps its height")
+            val body = box("body-b")
+            assertTrue(body.top >= open.getValue("b").bottom && body.bottom <= open.getValue("c").top, "the open part is between them: $body, $open")
+            tap("c")
+            assertEquals("c", folds.open)
+            assertTrue(onAllNodes(hasTestTag("body-b")).fetchSemanticsNodes().isEmpty(), "its controls are gone")
+            tap("c")
+            assertEquals(null, folds.open)
+            assertEquals(shut, boxes(), "shut again, as it was")
+        }
+    }
+
+    /** A hairline under each row but the last, the open part's foot included. */
+    @Test
+    fun aGroupsHairlinesFollowTheOpenPart() = stage(content = { Group(null) { Three(Folds("a")) } }) {
+        val pixels = onNodeWithTag(STAGE).captureToImage().toPixelMap()
+        val soft = LOOKS.first().palette.lineSoft
+        val lines = (0 until pixels.height).filter { pixels[0, it] == soft }
+        val expected = listOf("b", "c").flatMap { tag -> box(tag).top.toInt().let { listOf(it - 2, it - 1) } }
+        assertEquals(expected, lines)
+    }
+
+    /** A row closed above by a tap below may carry the tapped one off the top. */
+    @Test
+    fun theTappedRowStaysOnScreen() {
+        val scroll = ScrollState(0)
+        stage(content = {
+            Box(Modifier.height(VIEW).testTag("view")) {
+                Column(Modifier.verticalScroll(scroll)) {
+                    val folds = rememberFolds("a")
+                    Fold("a", "fold", folds, Modifier.testTag("a")) { Box(Modifier.height(VIEW * 3)) }
+                    listOf("b", "c").forEach { Fold(it, "fold", folds, Modifier.testTag(it)) { Box(Modifier.height(VIEW * 3)) } }
+                }
+            }
+        }) {
+            scroll.dispatchRawDelta(Float.MAX_VALUE)
+            mainClock.advanceTimeBy(SETTLE_MS)
+            tap("c")
+            assertTrue(box("c").top >= box("view").top && box("c").bottom <= box("view").bottom, "${box("c")} in ${box("view")}")
+        }
+    }
+
+    @Test
+    fun aSearchedRowIsScrolledToAndRaisedAndAFoldOpens() {
+        val rows = listOf<Pair<String, @Composable () -> Unit>>(
+            "Knob" to { Knob("Knob") {} },
+            "CheckRow" to { CheckRow("CheckRow", true, "row") {} },
+            "Hinted" to { CheckRow("Hinted", true, "row", hint = "Once.") {} },
+            "ActionRow" to { ActionRow("ActionRow", "Once.") {} },
+            "LinkRow" to { LinkRow("LinkRow", "row") {} },
+            // By a key of its own, and not by the name it shows.
+            "fold_key" to { Fold("LinkRow", "row", rememberFolds(), key = "fold_key") { BasicText("inside", Modifier.testTag("inside")) } },
+            "own" to { BasicText("An app's own", Modifier.fillMaxWidth().found("own")) },
+        )
+        looks.forEach { look ->
+            rows.forEach { (key, _) ->
+                stage(look, content = {
+                    CompositionLocalProvider(LocalFound provides key) {
+                        Box(Modifier.height(VIEW).testTag("view")) {
+                            Column(Modifier.verticalScroll(rememberScrollState())) {
+                                Box(Modifier.height(VIEW * 3))
+                                rows.forEach { (name, row) -> Box(Modifier.testTag("at-$name")) { row() } }
+                                Box(Modifier.height(VIEW * 3))
+                            }
+                        }
+                    }
+                }) {
+                    val view = box("view")
+                    val row = box("at-$key")
+                    assertTrue(row.height > 0 && row.top >= view.top - ROUNDING && row.bottom <= view.bottom + ROUNDING, "$key at $row, seen $view")
+                    val pixels = onNodeWithTag("view").captureToImage().toPixelMap()
+                    val raised = (0 until pixels.height).filter { pixels[0, it] == look.palette.surfaceHover }
+                    val hairlines = 2 * SCALE
+                    assertTrue(abs(raised.size - row.height) <= hairlines, "$key alone is raised: ${raised.size} of ${row.height} px")
+                    assertEquals(key == "fold_key", onAllNodes(hasTestTag("inside")).fetchSemanticsNodes().isNotEmpty())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aLongStateLeavesTheNameHalfTheRow() = DsDensity.entries.forEach { density ->
+        stage(density = density, width = NARROW, content = {
+            LinkRow("Name", "row", Modifier.testTag("row"), state = Said.Tag(Samples.tag.long, Tone.WARN)) {}
+        }) {
+            val row = box("row")
+            val name = onNodeWithTag("row", useUnmergedTree = true).fetchSemanticsNode().children.first { "Name" in it.config.toString() }.boundsInRoot
+            assertTrue(name.width > 0 && name.height < row.height / 2, "$density: the name is on one line, $name in $row")
+        }
+    }
+
+    @Test
+    fun anActionThatCannotFailKeepsNoLineAndItsDetailsStillShow() {
+        var error by mutableStateOf<String?>(null)
+        stage(content = {
+            Column {
+                Box(Modifier.testTag("kept")) { ActionRow("Name", "Why", canFail = true) {} }
+                Box(Modifier.testTag("plain")) { ActionRow("Name", "Why", canFail = false, error = error) {} }
+                ActionRow("Name", "Why", canFail = false, details = { BasicText("details", Modifier.testTag("details")) }) {}
+                BasicText("Why", Modifier.testTag("micro"), style = Ds.type.micro)
+            }
+        }) {
+            val line = box("micro").height
+            assertEquals(box("kept").height - line, box("plain").height)
+            assertTrue(box("details").height > 0)
+            error = "Too short."
+            mainClock.advanceTimeBy(SETTLE_MS)
+            assertEquals(box("kept").height, box("plain").height, "an error brings the line back")
+        }
+    }
+
+    @Composable
+    private fun Three(folds: Folds) = listOf("a" to "Short", "b" to "Short", "c" to Samples.about.long).forEach { (key, note) ->
+        Fold(key, "fold", folds, Modifier.testTag(key), Said.Words(note)) { Box(Modifier.fillMaxWidth().height(OPEN).testTag("body-$key")) }
+    }
+
+    private fun DesktopComposeUiTest.boxes() = listOf("a", "b", "c").associateWith { box(it) }
+
+    private fun DesktopComposeUiTest.box(tag: String): Rect = onNodeWithTag(tag).fetchSemanticsNode().let { Rect(it.positionInRoot, it.size.toSize()) }
+
+    private fun DesktopComposeUiTest.tap(tag: String) {
+        onNodeWithTag(tag).performClick()
+        mainClock.advanceTimeBy(SETTLE_MS)
+    }
+
+    private companion object {
+        const val SCALE = 2f
+
+        // Each of a row's four parts is rounded to a pixel on its own.
+        const val ROUNDING = 2f
+        val NARROW = 320.dp
+        val OPEN = 100.dp
+        val VIEW = 300.dp
+    }
+}

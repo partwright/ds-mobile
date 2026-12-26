@@ -41,17 +41,22 @@ import ds.widgets.Back
 import ds.widgets.Button
 import ds.widgets.CheckRow
 import ds.widgets.Field
+import ds.widgets.Fold
 import ds.widgets.Grip
 import ds.widgets.Hint
 import ds.widgets.IconButton
 import ds.widgets.Knob
+import ds.widgets.LinkRow
 import ds.widgets.Reorder
+import ds.widgets.Said
 import ds.widgets.Screen
+import ds.widgets.SearchHits
 import ds.widgets.Select
 import ds.widgets.Stepper
 import ds.widgets.Tabs
 import ds.widgets.Textarea
 import ds.widgets.TopBar
+import ds.widgets.rememberFolds
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -141,6 +146,24 @@ class TrackTest {
         // From a popup's window of its own.
         says("month" to mapOf(Tracked.INDEX to "2"), CALLBACK) { tap("March") }
         says("page" to mapOf(Tracked.INDEX to "1"), CALLBACK) { tap("About") }
+    }
+
+    @Test
+    fun aRowReportsItsOpeningAndAHitItsPlace() = staged({
+        val folds = rememberFolds()
+        Column {
+            LinkRow("Tools", "tools", Modifier.testTag("link")) { ran() }
+            Fold("Shell", "shell", folds, Modifier.testTag("shell")) {}
+            Fold("Camera", "camera", folds, Modifier.testTag("camera")) {}
+            SearchHits(listOf("a", "b"), { it }, { it }, "Nothing", "hit") { ran() }
+        }
+    }) {
+        says("tools" to emptyMap<String, String>(), CALLBACK) { tap("link") }
+        says("shell" to mapOf(Tracked.OPEN to "true")) { tap("shell") }
+        // Closed by the other's opening, which nobody asked of it.
+        says("camera" to mapOf(Tracked.OPEN to "true")) { tap("camera") }
+        says("camera" to mapOf(Tracked.OPEN to "false")) { tap("camera") }
+        says("hit" to mapOf(Tracked.INDEX to "1"), CALLBACK) { tap("b") }
     }
 
     @Test
@@ -265,11 +288,14 @@ class TrackTest {
                 Button(MARKER, "button", Modifier.testTag("off"), enabled = false, whyDisabled = MARKER) {}
                 IconButton(Icons.share, MARKER, "icon", Modifier.testTag("icon"), MARKER) {}
                 Hint(MARKER, "hint", Modifier.testTag("hint"), MARKER)
+                LinkRow(MARKER, "link", Modifier.testTag("link"), Said.Words(MARKER), Said.Tag(MARKER)) {}
+                Fold(MARKER, "fold", rememberFolds(), Modifier.testTag("fold"), Said.Words(MARKER), Said.Words(MARKER)) {}
+                SearchHits(options, { it }, { it }, MARKER, "hits", tag = { "hits-${options.indexOf(it)}" }) {}
                 TopBar(MARKER, Back("back") {}, Modifier.testTag("bar"), "leave")
             }
         }) {
             listOf("name", "secret", "notes").forEach { type(it, MARKER) }
-            listOf("cell-1", "dropdown", "option-1", "tab-1", "check", "button", "off", "icon").forEach {
+            listOf("cell-1", "dropdown", "option-1", "tab-1", "check", "button", "off", "icon", "link", "fold", "hits-1").forEach {
                 tap(it)
                 mainClock.advanceTimeBy(SETTLE_MS)
             }
@@ -281,7 +307,7 @@ class TrackTest {
             mainClock.advanceTimeBy(SETTLE_MS)
         }
         val said = log.map { (it as Pair<*, *>).first }.toSet()
-        assertEquals(setOf<Any?>("name", "secret", "notes", "cells", "dropdown", "tabs", "check", "button", "icon", "back", "hint", "hinted" + Tracked.HINT), said)
+        assertEquals(setOf<Any?>("name", "secret", "notes", "cells", "dropdown", "tabs", "check", "button", "icon", "link", "fold", "hits", "back", "hint", "hinted" + Tracked.HINT), said)
         assertTrue(log.none { MARKER in it.toString() }, "$log")
     }
 

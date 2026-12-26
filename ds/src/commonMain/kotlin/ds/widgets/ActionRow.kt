@@ -15,7 +15,9 @@ import ds.theme.Ds
 /**
  * Something the app can do: its name and reason, one [action] at the right. Under them a line is
  * kept for what comes and goes: [details], such as a Progress, or the [error] of the last attempt.
- * More than one line pushes the rows below: cut it short or put the rest behind a [Hint].
+ * More than one line pushes the rows below: cut it short or put the rest behind a [Hint]. An action
+ * that cannot fail gives the line up, [canFail] false: then an error or [details] push too. [key] is
+ * what a search finds the row by ([LocalFound]).
  */
 @Composable
 fun ActionRow(
@@ -23,18 +25,20 @@ fun ActionRow(
     why: String,
     modifier: Modifier = Modifier,
     error: String? = null,
+    canFail: Boolean = true,
+    key: String = title,
     details: @Composable ColumnScope.() -> Unit = {},
     action: @Composable () -> Unit,
 ) {
     Row(
-        modifier.fillMaxWidth().padding(horizontal = Ds.space.space2, vertical = Ds.space.space1),
+        modifier.found(key).fillMaxWidth().padding(horizontal = Ds.space.space2, vertical = Ds.space.space1),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Ds.space.space2),
     ) {
         Column(Modifier.weight(1f)) {
             BasicText(title, style = Ds.type.value)
             BasicText(why, style = Ds.type.micro)
-            KeptLine {
+            KeptLine(kept = canFail || error != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) {
                     if (error != null) Note(error)
                     details()

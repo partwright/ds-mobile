@@ -295,6 +295,8 @@ val SPECIMENS: List<Specimen> = listOf(
         ActionRow(Samples.action.expected, Samples.why.expected, error = Samples.error.long) {
             Button("Retry", "actionrow_button_retry") {}
         }
+        // It cannot fail, so it keeps no line for an error.
+        ActionRow(Samples.action.expected, Samples.why.expected, canFail = false) { Button("Show", "actionrow_button_show") {} }
         // Install, wait, then fail once and succeed on the retry: the states an action row goes through.
         var state by remember { mutableIntStateOf(0) }
         var fraction by remember { mutableFloatStateOf(0f) }
@@ -400,4 +402,4 @@ val SPECIMENS: List<Specimen> = listOf(
             Screen(Samples.title.expected, onBack = Back("back") {}, state = { Tag("Up to date", tone = Tone.OK) }, keyboard = keys) { LongList("screen-read") }
         }
     },
-)
+) + ROWS

@@ -40,7 +40,8 @@ import ds.theme.dsContext
  * what it does in a line of about 25 characters, [hint] the rest, a [Hint] with an event of its own. Under the control a
  * line is kept for an [error], the fields' inside included, unless the setting cannot have one:
  * [canFail] false. The knob's own [error] marks the control inside and is said in place of the
- * control's. More than a line pushes: cut it short or put the rest behind the hint.
+ * control's. More than a line pushes: cut it short or put the rest behind the hint. [key] is what a
+ * search finds the setting by ([LocalFound]).
  */
 @Composable
 fun Knob(
@@ -50,6 +51,7 @@ fun Knob(
     hint: (@Composable () -> Unit)? = null,
     error: String? = null,
     canFail: Boolean = true,
+    key: String = label,
     content: @Composable () -> Unit,
 ) {
     val line = remember { NoteLine() }.takeIf { canFail || error != null }
@@ -72,7 +74,7 @@ fun Knob(
             Column(verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) { named() }
             Column(verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) { control() }
         },
-        modifier.fillMaxWidth(),
+        modifier.found(key).fillMaxWidth(),
         plan,
     )
     RowRule()
@@ -116,7 +118,7 @@ private data class KnobPlan(private val label: Dp, private val side: Dp, private
  * A switch knob, a check box to a screen reader: a labelled row the whole width toggles, the box at
  * its end. [description] as the Knob's; [hint] is the text behind a (?) that stands before the name,
  * cut off by a hairline, and never flips the setting. [event] reports a toggle with the new state,
- * and the (?) the same name ending in [Tracked.HINT].
+ * and the (?) the same name ending in [Tracked.HINT]. [key] is what a search finds it by ([LocalFound]).
  */
 @Composable
 fun CheckRow(
@@ -127,6 +129,7 @@ fun CheckRow(
     description: String? = null,
     hint: String? = null,
     enabled: Boolean = true,
+    key: String = label,
     onToggle: () -> Unit,
 ) {
     val track = dsContext().track
@@ -135,9 +138,9 @@ fun CheckRow(
         onToggle()
     }
     if (hint == null) {
-        Toggle(label, checked, modifier.fillMaxWidth().heightIn(min = CONTROL).then(toggle), description, enabled)
+        Toggle(label, checked, modifier.found(key).fillMaxWidth().heightIn(min = CONTROL).then(toggle), description, enabled)
     } else {
-        Row(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Row(modifier.found(key).fillMaxWidth().height(IntrinsicSize.Min)) {
             Hint(hint, event + Tracked.HINT, Modifier.fillMaxHeight())
             Box(Modifier.fillMaxHeight().width(Ds.theme.shape.hairline).background(Ds.palette.lineSoft))
             Toggle(label, checked, Modifier.weight(1f).fillMaxHeight().heightIn(min = CONTROL).then(toggle), description, enabled)

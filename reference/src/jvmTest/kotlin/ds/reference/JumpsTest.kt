@@ -33,11 +33,15 @@ import ds.widgets.Button
 import ds.widgets.ButtonKind
 import ds.widgets.CheckRow
 import ds.widgets.Field
+import ds.widgets.Fold
+import ds.widgets.Folds
 import ds.widgets.Group
 import ds.widgets.Hint
 import ds.widgets.IconButton
 import ds.widgets.Knob
+import ds.widgets.LinkRow
 import ds.widgets.Progress
+import ds.widgets.Said
 import ds.widgets.Select
 import ds.widgets.Settled
 import ds.widgets.Stepper
@@ -193,6 +197,16 @@ class JumpsTest {
                 ActionRow("Sync", "Once.", error = Samples.error.short.takeIf { step == 1 }) { Button("Go", "button_go") {} }
             }
         },
+        Case("LinkRow, its note and its state through their tones", listOf(null, null, null)) { step -> LinkRow("Tools", "row", note = noted(step), state = level(step)) {} },
+        Case("Fold, open, its note and its state through their tones", listOf(null, null, null)) { step ->
+            Fold("Camera", "fold", FOLDS, note = noted(step), state = level(step)) { BasicText("inside", style = Ds.type.value) }
+        },
+        Case("Fold in a group, the same", listOf(null, null, null)) { step ->
+            Group("Tools") {
+                Fold("Camera", "fold", FOLDS, note = noted(step), state = level(step)) { BasicText("inside", style = Ds.type.value) }
+                Fold("Shell", "fold", FOLDS, note = noted(3 - step), state = level(3 - step)) {}
+            }
+        },
         Case("Screen, the example backing up, deleted and undone", listOf("backup-run", "backup-delete", "backup-delete", "backup-7 d", "Include photos")) {
             Box(Modifier.height(PHONE_HEIGHT / Ds.density.factor)) { BackupScreen(WindowInsets(0, 0, 0, 0)) }
         },
@@ -253,6 +267,13 @@ class JumpsTest {
 
 // Past the example's whole run, so its Delete is on again.
 private const val RUN_MS = 4000L
+
+private val FOLDS = Folds("Camera")
+private val LEVELS = listOf("Off", "Ask", "Allow", "Failed")
+
+private fun noted(step: Int): Said = if (step % 2 == 0) Said.Words("Never called") else Said.Tag("No key", Tone.WARN)
+
+private fun level(step: Int): Said = Said.Tag(LEVELS[step], listOf(null, Tone.BUSY, Tone.OK, Tone.DANGER)[step], LEVELS)
 
 /** A word that would show a push. */
 @Composable
