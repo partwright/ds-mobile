@@ -44,8 +44,8 @@ subagents write the code, one branch each. After a compaction, read this page ag
 - **v0.9.0 tagged locally**, gate green: `Unscaled { }` and `Scaled { }`, the owner's idea. The library
   says what does not zoom, `Keys` says it of itself. Coderote swaps after step 4, by the list at the
   end of the step 4 brief.
-- **Step 5, the library's half, in work** on this repository's main, tag 0.10.0 to come. The owner's
-  stored layouts must read back unchanged.
+- **Step 5, the library's half, in work** on this repository's main, tag 0.10.0 to come: the four
+  containers only.
 - For every brief: Gradle in the foreground, only the test class in hand until one full gate at the
   end, `jstack` on anything past five minutes. The owner reviews the look once, at the end.
 - Another session works on coderote's terminal (branch
@@ -115,17 +115,15 @@ layout, not a swap of widgets.
    and the face shrinks; hold and key repeat come with it. The library only inverts.
 4. **The icon's name as a switch**: `named` for a whole keyboard, the name inside the cell and
    dropped below 28 dp. `IconButton` has a `word` per call, always under the square.
-5. **The keyboards whole, keys included** (the owner's decision): the action panel's grid, the
-   strip, the floating window, and the key itself with its face, press, hold, repeat, tone, active
-   state and dropdown; the editor (`KeyLayout`, `KeyArranging`, `LayoutEditor`) and how a layout is
-   stored. A key is a library type: an id, a name, a tone, whether it repeats, what a hold
-   opens. **The consumer passes the drawable of each action key** and what a tap does; the library
-   ships no key icons, as `IconButton` ships none. A text key draws its own text.
+5. **The keyboards' containers, and nothing in them** (the owner, correcting an earlier "whole, keys
+   included"): the strip above the keyboard, the action keyboard as a surface others draw into, the
+   floating window dragged about the screen, and the widget that swaps what stands in their places,
+   for the settings. Each draws the consumer's content and reports positions.
 6. **`Spinner`**: nothing, `Progress` without a fraction replaces it.
 
-**Stays in coderote**: the list of its actions (`KeyAction`: ids, names, drawables) and what each
-sends to the terminal, the contents of the commands and phrases menus, dictation behind its key, the
-agent's questions and permission panel, the terminal, the session drawer, the file tree.
+**Stays in coderote**: the keys, their actions, order and drawables, the layouts and how they are
+stored, what each key sends to the terminal, the contents of the commands and phrases menus,
+dictation behind its key, the agent's questions and permission panel, the terminal, the session drawer, the file tree.
 `KeyboardSlot`, which trades places with the system keyboard, also stays: it is Android insets and
 timing, and moves when a second app needs it.
 
@@ -189,8 +187,7 @@ Each step ends with its gate green and can ship alone.
    call needs an `event` name in `AppEvents`; keep every `UiTag`, which the UI tests find rows by.
    Then delete `Controls.kt`, `TopBar.kt`, `Tag.kt` and `IconKey.kt`, and turn `ink.partwright:lint`
    on for `:app`.
-5. **Keyboards** into the library with their keys, tag 0.10.0, then coderote passes its drawables and
-   actions. Last, because the owner types on them all day and nothing else waits for it.
+5. **The keyboards' containers** into the library, tag 0.10.0, then coderote draws its keys in them. Last, because the owner types on them all day and nothing else waits for it.
 
 Shots before and after, only once the owner asks: `SettingsShotsTest` through coderote's
 `scripts/ui-test.sh`, on an emulator.
