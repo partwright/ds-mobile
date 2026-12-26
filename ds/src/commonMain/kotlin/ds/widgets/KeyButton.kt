@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ds.theme.Ds
 import ds.theme.Tracked
+import ds.theme.Unscaled
 import ds.theme.dsContext
 import ds.theme.focusRing
 import ds.tokens.DensityTokens
@@ -40,10 +41,15 @@ enum class KeyState {
     ACTIVE,
 }
 
-/** A group of [KeyButton]s: [named] draws each one's name inside its cell, [repeat] times the held ones. */
+/**
+ * A group of [KeyButton]s: [named] draws each one's name inside its cell, [repeat] times the held ones.
+ * It is [Unscaled] wherever it stands: a finger finds a key by its place, which no density moves.
+ */
 @Composable
 fun Keys(named: Boolean, repeat: KeyRepeat = KeyRepeat(), content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalKeys provides KeyGroup(named, repeat), content = content)
+    Unscaled {
+        CompositionLocalProvider(LocalKeys provides KeyGroup(named, repeat), content = content)
+    }
 
 /**
  * A key, its size from [modifier]. A tap acts on release; a hold calls [onHold], or says [name] in a

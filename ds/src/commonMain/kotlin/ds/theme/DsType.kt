@@ -2,7 +2,9 @@ package ds.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import ds.tokens.PaletteTokens
 import ds.tokens.ThemeTokens
 
@@ -21,7 +23,14 @@ class DsType(
     companion object {
         @Composable
         fun of(theme: ThemeTokens, ink: PaletteTokens): DsType {
-            val sans = TextStyle(fontFamily = theme.font.sans.family(), fontWeight = theme.font.weightText, color = ink.text)
+            val text = theme.font.sans.family()
+            val display = theme.font.display.family()
+            // One object while nothing changes: a new one redraws everything under the theme.
+            return remember(theme, ink, text, display) { of(theme, ink, text, display) }
+        }
+
+        private fun of(theme: ThemeTokens, ink: PaletteTokens, text: FontFamily, display: FontFamily): DsType {
+            val sans = TextStyle(fontFamily = text, fontWeight = theme.font.weightText, color = ink.text)
             return DsType(
                 value = sans.copy(fontSize = theme.sizes.small),
                 micro = sans.copy(fontSize = theme.sizes.micro, color = ink.muted),
@@ -32,7 +41,7 @@ class DsType(
                     color = ink.muted,
                 ),
                 title = TextStyle(
-                    fontFamily = theme.font.display.family(),
+                    fontFamily = display,
                     fontSize = theme.sizes.base,
                     fontWeight = theme.font.weightStrong,
                     color = ink.text,

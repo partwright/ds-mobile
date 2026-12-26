@@ -1,5 +1,15 @@
 # ds-mobile
 
+## Unreleased
+
+- `Unscaled { }` keeps the screen's dp inside at any density, its text still following; `Scaled { }`
+  inside brings the density back. `Ds.scaled` tells the side, `Ds.unscaled` is the density for a
+  gesture kept outside. They nest either way, and `DsWindow` now carries whichever is around it.
+- `Keys` is unscaled by itself: a keyboard is one size at every density. An app that divided its key
+  sizes by the density's factor stops doing so.
+- `DsTheme` run again with nothing changed redraws nothing under it; each run made new text styles,
+  and with them redrew the whole app.
+
 ## 0.8.0 - 2026-12-26
 
 Density is a percent. An app replaces its `DENSE`, `NORMAL` and `ROOMY`, and multiplies its own
@@ -15,8 +25,8 @@ layout constants by 1.25: they are now written at 100 %, not at the dense size.
 - `ActionRow` puts its action under its text on a screen narrower than 300 dp at its density, the
   kept line last.
 - `LinkRow` and `Fold`: a row of settings with a line under its name and a state at the end, which
-  opens a screen or unfolds in place. `rememberFolds()` holds the one open row of a screen; `Said` is
-  what a row says, words or a tag. In a `Group` the open part stands outside the even height.
+  opens a screen or unfolds in place. `rememberFolds()` holds the one open row of a screen; `Said`
+  is what a row says, words or a tag. In a `Group` the open part stands outside the even height.
 - `LocalFound` names the row a search opened: `Knob`, `CheckRow`, `ActionRow`, `LinkRow` and `Fold`
   scroll to it and raise it by themselves, by their `key`, the name unless given. `Modifier.found`
   is for an app's own row, `SearchHits` the list of results.
@@ -25,11 +35,11 @@ layout constants by 1.25: they are now written at 100 %, not at the dense size.
 - An icon blooms under a finger where it inverted: a square of its ink grows from the touch, deepens
   on a hold and shrinks the icon. `IconButton` and the back arrow; rows and buttons of text still
   invert. A tap on either vibrates as a keyboard's key, by the system's setting.
-- `KeyButton`: a key with a tap, a hold (its own action, or its name in a toast), a repeat, a `KeyTone`
-  and a `KeyState`; it reports `Tracked.HELD`. `Keys(named, repeat)` around a group draws the names
-  in the cells and times the repeat.
-- A held primary `IconButton` keeps its box. A `Tag` without a tint or a `reserve` starts at the edge.
-  The lines of a wrapped `Label` no longer touch.
+- `KeyButton`: a key with a tap, a hold (its own action, or its name in a toast), a repeat, a
+  `KeyTone` and a `KeyState`; it reports `Tracked.HELD`. `Keys(named, repeat)` around a group draws
+  the names in the cells and times the repeat.
+- A held primary `IconButton` keeps its box. A `Tag` without a tint or a `reserve` starts at the
+  edge. The lines of a wrapped `Label` no longer touch.
 
 ## 0.7.1 - 2026-12-23
 

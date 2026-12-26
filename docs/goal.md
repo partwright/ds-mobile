@@ -67,10 +67,14 @@ skill holds the build rules; what this half takes from it:
 
 - The scale and spacing stay ratios of a base, as on the web: the emitter turns `rem` into sp and dp
   by one factor, 20, at which mono's spacing goes by 7 dp.
-- **Density is one multiplier**, the app's choice through `DsTheme`: a percent of normal, 75 to 125 by
-  5. Its range, its floors and the target and button at 100 % come from the web half's `schema.js`. `DsTheme` scales `LocalDensity`, so every dp and sp follows with
-  no widget knowing, an app's own layout included; the theme's sizes are those at 100 %. The system
-  font scale is not read.
+- **Density is one multiplier**, the app's choice through `DsTheme`: a percent of normal, 75 to 125
+  in steps of 5. Its range, floors, and target and button at 100 % come from the web half's
+  `schema.js`. `DsTheme` scales `LocalDensity`, so every dp and sp follows with no widget knowing, an
+  app's own layout included; the theme's sizes are those at 100 %. The system font scale is not
+  read.
+- **What must not zoom says so itself**: `Unscaled` puts the screen's dp back and gives the
+  multiplier to the text alone, hairline, target and press measured anew. `Keys` is built on it. A
+  `DsTheme` inside starts from the screen all the same, and scales.
 - **Two floors hold at any percent**: `DsDensity.target` and `button` stop at 36 dp of the screen,
   the target from 80 % down, and `DsTheme` raises a theme's text to 9. The bundled themes never
   reach the second: mono's smallest is 9.45 at 75 %. An app's own theme may.
@@ -80,17 +84,17 @@ skill holds the build rules; what this half takes from it:
 - What that mechanism does beyond sizes: the theme's hairline is divided back, to the same whole
   pixels at every density; window insets arrive in pixels and stay as they are; a breakpoint
   compares scaled dp, so a phone at 125 % is a narrower one; on Android a popup or a dialog is a new
-  window with the system's density, and `DsWindow` puts the theme's back; a `DsTheme` inside another
-  starts from the screen, not from the outer factor; a fling slows sooner, its friction being per
-  dp.
+  window with the system's density, and `DsWindow` puts back what was around it; a `DsTheme` inside
+  another starts from the screen, not from the outer factor; a fling slows sooner, its friction
+  being per dp.
 - **The press of a row and a button of text is one indication**, also from `DsTheme`: sheet and ink
-  trade places by luma, hue dropped. A colour matrix, not a blend mode: `Difference` needs Android 10,
-  and turns red words cyan.
-- **An icon and a key bloom instead** (`PressBloom`, its timings tuned by finger). 10 % ink moves the
-  ground by 1.1 to 1.3:1, under the 3:1 an inversion has, so `ColourTest` asks what a bloom does
+  trade places by luma, hue dropped. A colour matrix, not a blend mode: `Difference` needs Android
+  10, and turns red words cyan.
+- **An icon and a key bloom instead** (`PressBloom`, its timings tuned by finger). 10 % ink moves
+  the ground by 1.1 to 1.3:1, under the 3:1 an inversion has, so `ColourTest` asks what a bloom does
   give: the whole ground two just noticeable steps away, a hold one more step and a smaller face.
-- **A key reads its gestures itself** (`KeyPress.kt`), not through `clickable`, which knows no repeat
-  and no hold that is a name; so focus, Enter and the roles are done there too.
+- **A key reads its gestures itself** (`KeyPress.kt`), not through `clickable`, which knows no
+  repeat and no hold that is a name; so focus, Enter and the roles are done there too.
 - A theme's `[font]` names CSS stacks; the emitter picks the first face in each stack that the
   library bundles as Compose resources from the web half's `src/fonts/` (JetBrains Mono, Inter) and
   fails when none is bundled.
@@ -106,17 +110,17 @@ this list yet ([`_TODO.md`](../_TODO.md)).
 Twins under one name: `Rule`, `Label`, `Knob`, `Check`, `Select`, `Textarea`, `Tabs`, `Tag`,
 `Progress` and `Hint`, whose mark hangs on a setting here and on a word there. `Fold` shuts a row's
 controls under its line, where the web's shuts a console's records, and only one is open at a time;
-`SearchHits` is the list the web's `search.js` draws. `Field` is the web's
-`Input`; `Stepper` its number input, a phone's keyboard having no arrows; `CheckRow` its switch
-knob; `Button` its `Tag` that acts, in the same roles: `primary`, none and `danger`.
+`SearchHits` is the list the web's `search.js` draws. `Field` is the web's `Input`; `Stepper` its
+number input, a phone's keyboard having no arrows; `CheckRow` its switch knob; `Button` its `Tag`
+that acts, in the same roles: `primary`, none and `danger`.
 
 Mobile only, for now:
 
 - `IconButton`: an icon over its word saves the width a phone lacks and a page has.
-- `LinkRow`: a row of settings that opens a screen, the line of a `Fold`; a page's `Link` is a word in
-  its text, and a page has no stack of screens.
-- `KeyButton`, `Keys`: a key of an app's own keyboard and the group that shares its names and repeat;
-  a page has the real one.
+- `LinkRow`: a row of settings that opens a screen, the line of a `Fold`; a page's `Link` is a word
+  in its text, and a page has no stack of screens.
+- `KeyButton`, `Keys`: a key of an app's own keyboard and the group that shares its names and
+  repeat; a page has the real one.
 - `Settled`, `ActionRow`: what a button turns into, and the row around it; they follow `Button`.
 - `Group`: the web's is a fieldset inside `Knobs`, its form built from data; its own `Group` is a
   part of the reference page and another thing. Compose has no form to hang the rows on.
@@ -137,15 +141,16 @@ How a screen, its groups and its kept lines are laid out: [screen.md](screen.md)
   designer typed.
 - **Goldens**: `runComposeUiTest` on the JVM, the root captured to PNG and compared with
   `screenshots/`, recaptured in the same change as any visual edit, as the web's `shots.sh` is. One
-  shot per group, theme and scheme at phone width and 100 %; tablet width, 75 and 125 % in mono light only: they move layout, not colour. A manual clock stops the indeterminate
-  sweeps on one frame.
+  shot per group, theme and scheme at phone width and 100 %; tablet width, 75 and 125 % in mono
+  light only: they move layout, not colour. A manual clock stops the indeterminate sweeps on one
+  frame.
 - **What a still cannot show** has its own tests beside the goldens: `JumpsTest` takes each widget
   through its states and fails when any box moves or resizes, and a new widget adds a case there;
   `TrackTest` what each widget reports, and that none of it is personal; `DensityTest` measures
-  targets, hairlines and nesting; `ColourTest` the contrast of edges, tags and the press in every
-  look; `SpokenTest` roles and states; `FloatsTest` how hints, toasts and dropdowns open; `RowTest` how high a row is, what moves as one
-  unfolds and where a search lands;
-  `ScreenTest` where a screen's actions stand, with and without a keyboard.
+  targets, hairlines and nesting; `UnscaledTest` what does not zoom; `ColourTest` the contrast of edges, tags and the press in every
+  look; `SpokenTest` roles and states; `FloatsTest` how hints, toasts and dropdowns open; `RowTest`
+  how high a row is, what moves as one unfolds and where a search lands; `ScreenTest` where a
+  screen's actions stand, with and without a keyboard.
 - **By an agent**: Compose Hot Reload's MCP server (`hotMcpServer`) screenshots, reads the semantic
   tree, clicks and reloads the running desktop app: the cheapest look at a widget; it needs the
   JetBrains Runtime, not set up yet. The review page (`scripts/review-page.py`, into

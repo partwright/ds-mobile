@@ -263,7 +263,7 @@ class KeyPressTest {
     /** Whether [name] is drawn in a key of [side] dp of the screen. */
     private fun drawn(name: String, side: Dp, density: DsDensity, named: Boolean = true): Boolean {
         var ink = false
-        stage(density = density, content = { Keys(named) { Tapped(name, Modifier.size(side / density.factor)) } }) {
+        stage(density = density, content = { Keys(named) { Tapped(name, Modifier.size(side)) } }) {
             val pixels = onNodeWithTag("key").captureToImage().toPixelMap()
             ink = (0 until pixels.height).flatMap { y -> (0 until pixels.width).map { pixels[it, y] } }.toSet().size > 1
         }

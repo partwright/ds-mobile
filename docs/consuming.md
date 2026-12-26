@@ -53,17 +53,27 @@ with the mobile one, never beside it.
   the app's own text-size setting and any `LinearDensity`. Every dp under `DsTheme` grows with it:
   layout constants are written at 100 %. The floors hold the library's targets and the theme's text;
   a target of the app's own takes `Ds.density.target`, not a constant.
-- **A narrow screen**: at 125 % a 320 dp phone is 256 dp wide, at 100 % the full 320. `ActionRow` and
-  `Select` change shape by themselves; a row of `IconButton`s goes into a `FlowRow`, as `Screen`'s
-  `secondary` does.
+- **A narrow screen**: at 125 % a 320 dp phone is 256 dp wide, at 100 % the full 320. `ActionRow`
+  and `Select` change shape by themselves; a row of `IconButton`s goes into a `FlowRow`, as
+  `Screen`'s `secondary` does.
+- **What must not zoom** goes in `Unscaled { }`: a dp there is the screen's at any density and only
+  the text follows. For what a finger finds by place, such as a keyboard, or what a person sized or
+  placed in dp; an ordinary screen never needs it. The library's keyboards do it themselves: inside
+  `Keys` every dp is the screen's, with nothing said at the call. A widget of the app's own that is
+  always so wraps its body in `Unscaled`; its caller's modifier, applied inside, is then unscaled
+  too. `Scaled { }` inside brings the app's density back for a part that should look as elsewhere, a
+  row of settings for one: with dp held and text grown, a row at 125 % does not know it is narrow. A
+  drag whose state lives outside measures in `Ds.unscaled`; `Ds.scaled` tells which side a
+  composable is on. Text sizes are written at 100 % on both sides.
 - **`DsWindow { }`** around the content of every `Popup` and `Dialog` of its own, or Android draws
-  it unscaled. An embedded Android `View` reads the system's density: size it through Compose.
+  it in the system's density. Inside `Unscaled` it stays unscaled. An embedded Android `View` reads
+  the system's density: size it through Compose.
 - **Taps**: `clickable`, `selectable` and `toggleable` invert by themselves. A fill goes after the
   tap, `Modifier.clickable {}.background()`: one before it is covered by the press. A scrim that
   closes something passes `indication = null`.
-- **Keys**: `KeyButton` in a `Keys(named, repeat)`. On Android make its `KeyRepeat` from
-  `ViewConfiguration.getKeyRepeatTimeout()` and `getKeyRepeatDelay()`: Compose does not read that
-  setting. Keys that type text share one `event`: one each would report what is typed.
+- **Keys**: `KeyButton` in a `Keys(named, repeat)`, sized in dp of the screen. On Android make its
+  `KeyRepeat` from `ViewConfiguration.getKeyRepeatTimeout()` and `getKeyRepeatDelay()`: Compose does
+  not read that setting. Keys that type text share one `event`: one each would report what is typed.
 - **Words that change in place**: a `Button`, `IconButton` or `Tag` that will say something else
   lists it in `reserve`, and so does the `Settled` that replaces a button. An action that can be
   undone happens at once, and its button becomes "Undo" this way.
@@ -71,9 +81,9 @@ with the mobile one, never beside it.
   start, so a short one moves nothing. A longer one pushes what is below: cut it short, or put the
   rest behind a `Hint`. `canFail = false` on a `Knob` or an `ActionRow` gives the line up where
   nothing can go wrong.
-- **A setting's words**: `description` in about 25 characters, which is what a 360 dp phone holds beside
-  a (?) at 120 %; the rest behind a (?): `hint` is the text in a `CheckRow`, a `Hint(text, event)` in a
-  `Knob`.
+- **A setting's words**: `description` in about 25 characters, which is what a 360 dp phone holds
+  beside a (?) at 120 %; the rest behind a (?): `hint` is the text in a `CheckRow`, a `Hint(text,
+  event)` in a `Knob`.
 - **`whyDisabled` is words**, not a callback: a tap shows them, TalkBack reads them with the button.
 - **The way back** is `Back("settings_back") { }`, for the arrow and the system's back alike; a
   second word is the arrow's test tag.
@@ -84,9 +94,10 @@ with the mobile one, never beside it.
 - **A list of settings** is `LinkRow`s, which open a screen, and `Fold`s, which unfold under
   themselves: one `rememberFolds()` for every fold on the screen. What stands at the end is
   `Said.Words`, a value with its unit, or a `Said.Tag` with its `reserve`.
-- **Settings search**: match and rank in the app, draw the hits with `SearchHits`, provide the picked
-  row's key as `LocalFound` round its screen. The library's rows then scroll to themselves, stand
-  raised and unfold. The key is the row's name; pass `key` where two rows of a screen share one.
+- **Settings search**: match and rank in the app, draw the hits with `SearchHits`, provide the
+  picked row's key as `LocalFound` round its screen. The library's rows then scroll to themselves,
+  stand raised and unfold. The key is the row's name; pass `key` where two rows of a screen share
+  one.
 - **`Screen`** fills a bounded height, usually the whole window, and pads the system bars and the
   keyboard itself: the activity calls `enableEdgeToEdge()`, and nothing around it scrolls. What its
   `state` slot holds is read, never tapped.

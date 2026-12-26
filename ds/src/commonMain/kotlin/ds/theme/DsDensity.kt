@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import ds.tokens.DensityTokens
 import ds.tokens.ThemeTokens
 import kotlin.jvm.JvmInline
@@ -56,12 +57,12 @@ internal fun ThemeTokens.readable(density: DsDensity): ThemeTokens {
 }
 
 /**
- * The theme's density again inside a `Popup` or a `Dialog`: on Android each is a window of its own,
- * and Compose gives a new window the system's. What is inside keeps its test tags as Android's
+ * The density around a `Popup` or a `Dialog` again inside it, scaled or [Unscaled]: on Android each is
+ * a window of its own, and Compose gives a new window the system's. What is inside keeps its test tags as Android's
  * resource ids, which the app's own root asks for in its window alone.
  */
 @Composable
-fun DsWindow(content: @Composable () -> Unit) = CompositionLocalProvider(LocalDensity provides dsContext().scaled) {
+fun DsWindow(content: @Composable () -> Unit) = CompositionLocalProvider(LocalDensity provides dsContext().local) {
     Box(Modifier.tagsAsIds(), propagateMinConstraints = true) { content() }
 }
 
@@ -70,6 +71,13 @@ internal expect fun Modifier.tagsAsIds(): Modifier
 
 // Font scale 1: the system's is not read, and above 1.03 Compose bends it along Android 14's curve.
 internal fun Density.times(density: DsDensity) = Density(this.density * density.factor, fontScale = 1f)
+
+/** [density] pixels to a dp, an sp [fontScale] of them: linear, where Compose's own would take that curve. */
+internal data class TextDensity(override val density: Float, override val fontScale: Float) : Density {
+    override fun TextUnit.toDp(): Dp = Dp(value * fontScale)
+
+    override fun Dp.toSp(): TextUnit = (value / fontScale).sp
+}
 
 /** This hairline as the same whole pixels under [scaled] as under [screen]. */
 internal fun Dp.unscaled(screen: Density, scaled: Density): Dp {
