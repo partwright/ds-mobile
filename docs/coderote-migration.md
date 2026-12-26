@@ -27,11 +27,15 @@ subagents write the code, one branch each. After a compaction, read this page ag
   looks plain; Tab on a hardware keyboard reaches keys now and must not take the terminal's focus;
   a name over 8 letters is dropped from a 48 dp key, and a key with a hold of its own then says it
   nowhere, so such keys need shorter names.
-- Step 1, three branches of this repository, worktrees in the lab's `.cache/ds-mobile/worktrees/`:
-  `density` (also the web half's emitter, tag 1.15.0), `row` (list row, `canFail`, raise and results
-  list), `press` (bloom, key button, name switch, `Spinner`, the `IconButton`, `Tag` and `Label`
-  entries). Merge order: density, row, press; goldens recaptured after each merge.
-- Steps 2 to 5: not started.
+- **Step 1 done**: v0.8.0 tagged locally, gate green, nothing pushed. The list row is `LinkRow` (opens
+  a screen) and `Fold` (unfolds, one of a `Folds` open); a search's row is `LocalFound`, the results
+  `SearchHits`.
+- **Step 2 in work**: one agent, coderote's branch `coderote/ds-mobile-08`, worktree in the lab's
+  `.cache/coderote/worktrees/`. Not merged.
+- For every brief: Gradle in the foreground, only the test class in hand until one full gate at the
+  end, `jstack` on anything past five minutes. The owner reviews the look once, at the end.
+- Steps 3 to 5: not started. Another session works on coderote's terminal (branch
+  `coderote/snippets`), which only step 5 meets.
 - **No emulator checks and no walker for now** (the owner): slow and dear for what they show at this
   stage. Every subagent's brief says so; desktop goldens and tests carry the proof.
 
