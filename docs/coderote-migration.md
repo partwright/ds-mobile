@@ -32,8 +32,15 @@ subagents write the code, one branch each. After a compaction, read this page ag
   `SearchHits`.
 - **Step 2 done**, gate green, on coderote's branch `coderote/ds-mobile-08`: Guard on 0.8.0, Limits a
   number field in an open row, one Apply. Not seen on a screen.
-- **Steps 3 and 4 in work** on `coderote/ds-theme`, which holds step 2 and coderote's main; worktree in
-  the lab's `.cache/coderote/worktrees/`. All of it merges into coderote's main once the owner says.
+- **Step 3 done**, gate green, `coderote/ds-theme` at `298498ee`: density default 90. The terminal, the
+  drawers and the question cards sit in `ScreenSized`, the screen's own dp; a library widget there goes
+  in `DsWindow`. The app's JetBrains Mono stays for them: the library's cut lacks arrows and box lines.
+- **Step 4 in work**: branches `coderote/ds-settings` and `coderote/ds-models` off that commit, worktrees
+  in the lab's `.cache/coderote/worktrees/`, the brief in its `.cache/coderote/research/step4-brief.md`.
+  After both merge into `ds-theme`: delete the four old files, turn the lint on, one gate. All of it
+  goes into coderote's main once the owner says.
+- For step 5: keys keep their stored dp inside `ScreenSized`, so the library's keyboard must take the
+  screen's dp rather than the density's.
 - For every brief: Gradle in the foreground, only the test class in hand until one full gate at the
   end, `jstack` on anything past five minutes. The owner reviews the look once, at the end.
 - Step 5: not started. Another session works on coderote's terminal (branch
