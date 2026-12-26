@@ -146,17 +146,16 @@ class TrackTest {
     }
 
     @Test
-    fun aCheckRowReportsItsNewStateAndItsHintApart() = staged({
+    fun aCheckRowReportsItsNewState() = staged({
         var on by remember { mutableStateOf(false) }
         Column {
-            CheckRow("Wi-Fi", on, "wifi", Modifier.testTag("row"), hint = "Never on mobile data.") { ran(); on = !on }
+            CheckRow("Wi-Fi", on, "wifi", Modifier.testTag("row"), "Never on mobile data.") { ran(); on = !on }
             CheckRow("Off", false, "off", Modifier.testTag("off"), enabled = false) { ran() }
         }
     }) {
         says("wifi" to mapOf(Tracked.CHECKED to "true"), CALLBACK) { onNodeWithText("Wi-Fi").performClick() }
         says("wifi" to mapOf(Tracked.CHECKED to "false"), CALLBACK) { onNodeWithText("Wi-Fi").performClick() }
         says { tap("off") }
-        says("wifi" + Tracked.HINT to emptyMap<String, String>()) { onNodeWithContentDescription(HINT).performClick() }
     }
 
     @Test
@@ -344,7 +343,6 @@ class TrackTest {
                 Select(many, many[0], { it }, "dropdown", Modifier.testTag("dropdown"), tag = { "option-${many.indexOf(it)}" }) {}
                 Tabs(options, options[0], { it }, "tabs", tag = { "tab-${options.indexOf(it)}" }) {}
                 CheckRow(MARKER, false, "check", Modifier.testTag("check"), MARKER) {}
-                CheckRow(MARKER, false, "hinted", hint = MARKER) {}
                 Button(MARKER, "button", Modifier.testTag("button")) {}
                 Button(MARKER, "button", Modifier.testTag("off"), enabled = false, whyDisabled = MARKER) {}
                 IconButton(Icons.share, MARKER, "icon", Modifier.testTag("icon"), MARKER) {}
@@ -369,7 +367,7 @@ class TrackTest {
             mainClock.advanceTimeBy(SETTLE_MS)
         }
         val said = log.map { (it as Pair<*, *>).first }.toSet()
-        assertEquals(setOf<Any?>("name", "secret", "notes", "cells", "dropdown", "tabs", "check", "button", "icon", "key", "link", "fold", "hits", "back", "hint", "hinted" + Tracked.HINT), said)
+        assertEquals(setOf<Any?>("name", "secret", "notes", "cells", "dropdown", "tabs", "check", "button", "icon", "key", "link", "fold", "hits", "back", "hint"), said)
         assertTrue(log.none { MARKER in it.toString() }, "$log")
     }
 

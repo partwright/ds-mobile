@@ -1,6 +1,5 @@
 package ds.widgets
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
@@ -45,7 +44,7 @@ fun <T> SearchHits(
                 title(hit),
                 Said.Words(place(hit)),
                 null,
-                Modifier.testTag(tag(hit)).clickable(role = Role.Button) {
+                Modifier.testTag(tag(hit)).rowClick(Role.Button) {
                     track(event, mapOf(Tracked.INDEX to i.toString()))
                     onOpen(hit)
                 },

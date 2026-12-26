@@ -87,12 +87,13 @@ skill holds the build rules; what this half takes from it:
   window with the system's density, and `DsWindow` puts back what was around it; a `DsTheme` inside
   another starts from the screen, not from the outer factor; a fling slows sooner, its friction
   being per dp.
-- **The press of a row and a button of text is one indication**, also from `DsTheme`: sheet and ink
-  trade places by luma, hue dropped. A colour matrix, not a blend mode: `Difference` needs Android
-  10, and turns red words cyan.
-- **An icon and a key bloom instead** (`PressBloom`, its timings tuned by finger). 10 % ink moves
-  the ground by 1.1 to 1.3:1, under the 3:1 an inversion has, so `ColourTest` asks what a bloom does
-  give: the whole ground two just noticeable steps away, a hold one more step and a smaller face.
+- **The press of a button of text is one indication**, also from `DsTheme`: sheet and ink trade
+  places by luma, hue dropped. A colour matrix, not a blend mode: `Difference` needs Android 10, and
+  turns red words cyan.
+- **A row, an icon and a key bloom instead** (`PressBloom`, its timings tuned by finger; a row's
+  through `RowPress.kt`). 10 % ink moves the ground by 1.1 to 1.3:1, under the 3:1 an inversion has,
+  so `ColourTest` asks what a bloom does give: the whole ground two just noticeable steps away, a
+  hold one more step and a smaller face.
 - **A key reads its gestures itself** (`KeyPress.kt`), not through `clickable`, which knows no
   repeat and no hold that is a name; so focus, Enter and the roles are done there too.
 - A theme's `[font]` names CSS stacks; the emitter picks the first face in each stack that the
@@ -117,6 +118,8 @@ that acts, in the same roles: `primary`, none and `danger`.
 Mobile only, for now:
 
 - `IconButton`: an icon over its word saves the width a phone lacks and a page has.
+- `SelectRow`: a choice of a few as a row that opens its menu; a page has the room for a `Select`
+  beside its label.
 - `LinkRow`: a row of settings that opens a screen, the line of a `Fold`; a page's `Link` is a word
   in its text, and a page has no stack of screens.
 - `KeyButton`, `Keys`: a key of an app's own keyboard and the group that shares its names and
@@ -171,9 +174,7 @@ What [`Track`](../ds/src/commonMain/kotlin/ds/theme/Track.kt) may carry is a har
 
 - One event per action, before the app's callback. What leads to an action is not one: opening a
   dropdown, closing a hint, a long press that asks an icon's name.
-- A `CheckRow`'s (?) reports the row's event ending in `_hint`: opening it counts as no toggle, and
-  nobody has to remember a second name. A `Knob` has no event to derive one from, so its `hint` is a
-  `Hint`, which brings its own.
+- A `Knob`'s `hint` is a `Hint`, which brings its own event.
 - `TopBar` and `Screen` take the way back as one `Back(event) { }`: no arrow without an event, and
   no event asked for where there is no arrow. The system's back reports the same event, told apart
   by `by`.

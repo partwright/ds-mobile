@@ -68,9 +68,9 @@ with the mobile one, never beside it.
 - **`DsWindow { }`** around the content of every `Popup` and `Dialog` of its own, or Android draws
   it in the system's density. Inside `Unscaled` it stays unscaled. An embedded Android `View` reads
   the system's density: size it through Compose.
-- **Taps**: `clickable`, `selectable` and `toggleable` invert by themselves. A fill goes after the
-  tap, `Modifier.clickable {}.background()`: one before it is covered by the press. A scrim that
-  closes something passes `indication = null`.
+- **Taps**: `clickable`, `selectable` and `toggleable` invert by themselves; the library's rows
+  bloom instead. A fill goes after the tap, `Modifier.clickable {}.background()`: one before it is
+  covered by the press. A scrim that closes something passes `indication = null`.
 - **Keys**: `KeyButton` in a `Keys(named, repeat)`, sized in dp of the screen. On Android make its
   `KeyRepeat` from `ViewConfiguration.getKeyRepeatTimeout()` and `getKeyRepeatDelay()`: Compose does
   not read that setting. Keys that type text share one `event`: one each would report what is typed.
@@ -95,9 +95,13 @@ with the mobile one, never beside it.
   start, so a short one moves nothing. A longer one pushes what is below: cut it short, or put the
   rest behind a `Hint`. `canFail = false` on a `Knob` or an `ActionRow` gives the line up where
   nothing can go wrong.
-- **A setting's words**: `description` in about 25 characters, which is what a 360 dp phone holds
-  beside a (?) at 120 %; the rest behind a (?): `hint` is the text in a `CheckRow`, a `Hint(text,
-  event)` in a `Knob`.
+- **A setting's words**: a `Knob`'s `description` in about 25 characters, which is what a 360 dp
+  phone holds beside a (?) at 120 %, the rest behind a `Hint(text, event)`. A `CheckRow` and a
+  `SelectRow` say theirs whole under the name: no (?) takes a line of its own.
+- **A row or a `Fold`**: a choice that needs nothing beside it is a `SelectRow`, a switch a
+  `CheckRow`; a `Fold` is for several controls or a long one under one name.
+- **`Screen`'s `state`**: leave it `null` when there is nothing to report: the band it holds
+  otherwise reads as a gap under the bar.
 - **`whyDisabled` is words**, not a callback: a tap shows them, TalkBack reads them with the button.
 - **The way back** is `Back("settings_back") { }`, for the arrow and the system's back alike; a
   second word is the arrow's test tag.

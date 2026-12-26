@@ -192,9 +192,9 @@ class JumpsTest {
                 details = { if (step == 1) Progress(0.4f) },
             ) { Button("Install", "button_install", busy = step == 1) {} }
         },
-        Case("CheckRow with a hint, off and back", listOf("Deduplicate", null, null)) { step ->
+        Case("CheckRow with a description, off and back", listOf("Deduplicate", null, null)) { step ->
             var on by remember { mutableStateOf(false) }
-            CheckRow("Deduplicate", on, "checkrow_deduplicate", description = Samples.about.expected, hint = Samples.explained.short, enabled = step != 1) { on = !on }
+            CheckRow("Deduplicate", on, "checkrow_deduplicate", description = Samples.about.expected, enabled = step != 1) { on = !on }
         },
         Case("Select, off and back", listOf(null, null)) { step ->
             Knob("Scheme") { Select(Samples.cells[1], "Dark", { it }, "select", Modifier.fillMaxWidth(), enabled = step != 1) {} }

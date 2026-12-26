@@ -44,7 +44,7 @@ import kotlin.math.roundToInt
 
 /**
  * A whole screen that is operated. The top sixth is read: the [title], the [state] under it, and no
- * target but Back. [content] scrolls below. The actions follow it, [secondary] above [main], and
+ * target but Back. Without a [state] the content starts under the bar: an empty band reads as a gap. [content] scrolls below. The actions follow it, [secondary] above [main], and
  * stop at the end of the middle two thirds, where a thumb rests: longer content scrolls above them
  * and never behind. An open keyboard carries them. Needs a bounded height; [insets] and [keyboard]
  * are the window's, less what a parent has consumed.
@@ -54,7 +54,7 @@ fun Screen(
     title: String,
     onBack: Back?,
     modifier: Modifier = Modifier,
-    state: @Composable () -> Unit = {},
+    state: (@Composable () -> Unit)? = null,
     secondary: (@Composable RowScope.() -> Unit)? = null,
     main: (@Composable () -> Unit)? = null,
     insets: WindowInsets = WindowInsets.safeDrawing,
@@ -77,8 +77,13 @@ fun Screen(
         Layout(
             {
                 Bar(title, onBack, insets = insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                Box(Modifier.windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal)).padding(horizontal = Ds.space.space2, vertical = Ds.space.space1), contentAlignment = Alignment.CenterStart) { state() }
-                Rule(color = Ds.palette.line)
+                if (state != null) {
+                    Box(Modifier.windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal)).padding(horizontal = Ds.space.space2, vertical = Ds.space.space1), contentAlignment = Alignment.CenterStart) { state() }
+                    Rule(color = Ds.palette.line)
+                } else {
+                    Box(Modifier)
+                    Box(Modifier)
+                }
                 Column(Modifier.verticalScroll(scroll).windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))) {
                     CompositionLocalProvider(LocalKeyboard provides keyboard) { content() }
                 }
@@ -92,7 +97,7 @@ fun Screen(
             val reach = Reach(height, safe.getBottom(this), keys.getBottom(this))
             val barAt = bar.measure(wide)
             val ruleAt = rule.measure(wide)
-            val saidAt = said.measure(wide.copy(minHeight = (reach.top - barAt.height - ruleAt.height).coerceAtLeast(0)))
+            val saidAt = said.measure(if (state == null) wide else wide.copy(minHeight = (reach.top - barAt.height - ruleAt.height).coerceAtLeast(0)))
             val top = barAt.height + saidAt.height + ruleAt.height
             val actionsAt = actions.measure(wide)
             // Without actions nothing needs a thumb: the content reads down to the safe edge.

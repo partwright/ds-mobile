@@ -137,7 +137,7 @@ internal fun BackupScreen(keyboard: WindowInsets, play: Int = 0) {
     ) {
         Group("What") {
             CheckRow("Include photos", photos, "backup_include_photos", description = "Adds about 2 GB.") { photos = !photos }
-            CheckRow("Deduplicate", dedupe, "backup_deduplicate", description = "Stores equal files once.", hint = Samples.explained.expected) { dedupe = !dedupe }
+            CheckRow("Deduplicate", dedupe, "backup_deduplicate", description = "Stores equal files once." + " " + Samples.explained.expected) { dedupe = !dedupe }
         }
         Knob("Keep backups", canFail = false) { Select(listOf("7 d", "30 d", "All"), keep, { it }, "backup_keep", Modifier.fillMaxWidth(), tag = { "backup-$it" }) { keep = it } }
     }

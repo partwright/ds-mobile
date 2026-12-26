@@ -27,9 +27,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The style's press, for a row and a button of text: the sheet and the ink trade places under the
- * finger, and keyboard focus draws a ring. An icon and a key bloom instead ([focusRing]), so theirs
- * does not invert. No hover: a touch can leave one behind, and the row stays
+ * The style's press, for a button of text: the sheet and the ink trade places under the finger, and
+ * keyboard focus draws a ring. A row, an icon and a key bloom instead ([focusRing]), so theirs does
+ * not invert. No hover: a touch can leave one behind, and the row stays
  * inverted. A fill goes after the tap in the modifier chain, `clickable {}.background()`, or the
  * inversion covers it.
  */

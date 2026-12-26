@@ -1,18 +1,13 @@
 package ds.widgets
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -116,9 +111,8 @@ private data class KnobPlan(private val label: Dp, private val side: Dp, private
 
 /**
  * A switch knob, a check box to a screen reader: a labelled row the whole width toggles, the box at
- * its end. [description] as the Knob's; [hint] is the text behind a (?) that stands before the name,
- * cut off by a hairline, and never flips the setting. [event] reports a toggle with the new state,
- * and the (?) the same name ending in [Tracked.HINT]. [key] is what a search finds it by ([LocalFound]).
+ * its end, and under the name the [description], whole: a switch says what it does where it is.
+ * [event] reports a toggle with the new state. [key] is what a search finds it by ([LocalFound]).
  */
 @Composable
 fun CheckRow(
@@ -127,25 +121,16 @@ fun CheckRow(
     event: String,
     modifier: Modifier = Modifier,
     description: String? = null,
-    hint: String? = null,
     enabled: Boolean = true,
     key: String = label,
     onToggle: () -> Unit,
 ) {
     val track = dsContext().track
-    val toggle = Modifier.toggleable(checked, enabled, Role.Checkbox) {
+    val toggle = Modifier.rowToggle(checked, enabled) {
         track(event, mapOf(Tracked.CHECKED to it.toString()))
         onToggle()
     }
-    if (hint == null) {
-        Toggle(label, checked, modifier.found(key).fillMaxWidth().heightIn(min = CONTROL).then(toggle), description, enabled)
-    } else {
-        Row(modifier.found(key).fillMaxWidth().height(IntrinsicSize.Min)) {
-            Hint(hint, event + Tracked.HINT, Modifier.fillMaxHeight())
-            Box(Modifier.fillMaxHeight().width(Ds.theme.shape.hairline).background(Ds.palette.lineSoft))
-            Toggle(label, checked, Modifier.weight(1f).fillMaxHeight().heightIn(min = CONTROL).then(toggle), description, enabled)
-        }
-    }
+    Toggle(label, checked, modifier.found(key).fillMaxWidth().heightIn(min = CONTROL).then(toggle), description, enabled)
     RowRule()
 }
 

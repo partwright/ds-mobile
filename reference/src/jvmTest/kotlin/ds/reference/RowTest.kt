@@ -157,7 +157,7 @@ class RowTest {
         val rows = listOf<Pair<String, @Composable () -> Unit>>(
             "Knob" to { Knob("Knob") {} },
             "CheckRow" to { CheckRow("CheckRow", true, "row") {} },
-            "Hinted" to { CheckRow("Hinted", true, "row", hint = "Once.") {} },
+            "Described" to { CheckRow("Described", true, "row", description = "Once.") {} },
             "ActionRow" to { ActionRow("ActionRow", "Once.") {} },
             "LinkRow" to { LinkRow("LinkRow", "row") {} },
             // By a key of its own, and not by the name it shows.

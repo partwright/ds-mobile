@@ -137,7 +137,7 @@ class ScreenTest {
             Group("What") {
                 CheckRow("Wi-Fi", true, "checkrow_wi_fi", Modifier.testTag("short")) {}
                 CheckRow(Samples.check.long, true, "checkrow", Modifier.testTag("wrapped"), Samples.about.long) {}
-                CheckRow("Deduplicate", true, "checkrow_deduplicate", Modifier.testTag("hinted"), hint = "Once.") {}
+                CheckRow("Deduplicate", true, "checkrow_deduplicate", Modifier.testTag("hinted"), "Once.") {}
             }
         }) {
             assertEquals(1, listOf("short", "wrapped", "hinted").map { box(it).height }.distinct().size, "$density")

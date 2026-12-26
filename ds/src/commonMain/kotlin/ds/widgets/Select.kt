@@ -168,7 +168,6 @@ private fun <T> Dropdown(options: List<T>, labels: List<String>, selected: T?, e
     val failure = failure()
     var open by remember { mutableStateOf(false) }
     var width by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
     Row(
         Modifier.fillMaxWidth().height(CONTROL).onSizeChanged { width = it.width }.says(failure).clip(Ds.corner)
             .clickable(enabled, role = Role.DropdownList) { open = true }
@@ -181,20 +180,67 @@ private fun <T> Dropdown(options: List<T>, labels: List<String>, selected: T?, e
         BasicText(shown, Modifier.weight(1f), style = Ds.type.value.copy(color = if (enabled) ink.text else ink.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
         BasicText(ARROW, Modifier.clearAndSetSemantics {}, style = Ds.type.value.copy(color = ink.muted))
     }
-    if (open) {
-        // Clear of the box, or the first option reads as its value; the two edges share a hairline.
-        val edge = with(density) { Ds.theme.shape.hairline.roundToPx() }
-        Popup(remember(edge) { Beside(above = false, gap = -edge, margin = 0) }, { open = false }, PopupProperties(focusable = true)) {
-            DsWindow {
-                Box(
-                    Modifier.width(with(density) { width.toDp() }).heightIn(max = DROPDOWN_MAX).clip(Ds.corner)
-                        .background(ink.surface, Ds.corner).border(Ds.theme.shape.hairline, ink.muted, Ds.corner)
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    Choices(options, labels, selected, tag) {
-                        open = false
-                        onPick(it)
-                    }
+    if (open) Menu(options, labels, selected, width, tag, { open = false }, onPick)
+}
+
+/**
+ * A setting that is one of a few [options], as a row: its [title], the [description] under it, the
+ * picked one's label at the end; a tap opens every option under the row. A choice that needs nothing
+ * else beside it is this, not a [Fold], which hides one control behind a second tap. [event] reports
+ * a pick with its index and not the opening; [key] is what a search finds it by ([LocalFound]).
+ */
+@Composable
+fun <T> SelectRow(
+    title: String,
+    options: List<T>,
+    selected: T?,
+    label: @Composable (T) -> String,
+    event: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    key: String = title,
+    tag: (T) -> String = { it.toString() },
+    onPick: (T) -> Unit,
+) {
+    val labels = options.map { label(it) }
+    val track = dsContext().track
+    var open by remember { mutableStateOf(false) }
+    var width by remember { mutableIntStateOf(0) }
+    Box(modifier.found(key).onSizeChanged { width = it.width }) {
+        ArrowLine(
+            title,
+            description?.let { Said.Words(it) },
+            Said.Words(labels.getOrNull(options.indexOf(selected)).orEmpty()),
+            Modifier.rowClick(Role.DropdownList) { open = true },
+            open = open,
+        )
+        if (open) {
+            Menu(options, labels, selected, width, tag, { open = false }) { i ->
+                track(event, mapOf(Tracked.INDEX to i.toString()))
+                onPick(options[i])
+            }
+        }
+    }
+    RowRule()
+}
+
+/** Every option in a box [width] pixels wide, under what holds it, over it where only that fits. */
+@Composable
+private fun <T> Menu(options: List<T>, labels: List<String>, selected: T?, width: Int, tag: (T) -> String, onClose: () -> Unit, onPick: (Int) -> Unit) {
+    val ink = Ds.palette
+    val density = LocalDensity.current
+    // Clear of the box, or the first option reads as its value; the two edges share a hairline.
+    val edge = with(density) { Ds.theme.shape.hairline.roundToPx() }
+    Popup(remember(edge) { Beside(above = false, gap = -edge, margin = 0) }, onClose, PopupProperties(focusable = true)) {
+        DsWindow {
+            Box(
+                Modifier.width(with(density) { width.toDp() }).heightIn(max = DROPDOWN_MAX).clip(Ds.corner)
+                    .background(ink.surface, Ds.corner).border(Ds.theme.shape.hairline, ink.muted, Ds.corner)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Choices(options, labels, selected, tag) {
+                    onClose()
+                    onPick(it)
                 }
             }
         }
@@ -209,7 +255,7 @@ private fun <T> Choices(options: List<T>, labels: List<String>, selected: T?, ta
             if (i > 0) Rule(color = Ds.palette.line)
             val on = o == selected
             Box(
-                Modifier.fillMaxWidth().heightIn(min = CONTROL).testTag(tag(o)).selectable(on, role = Role.RadioButton) { onPick(i) },
+                Modifier.fillMaxWidth().heightIn(min = CONTROL).testTag(tag(o)).rowSelect(on) { onPick(i) },
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Steady(

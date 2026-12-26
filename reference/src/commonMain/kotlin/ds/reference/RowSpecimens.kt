@@ -42,6 +42,7 @@ import ds.widgets.Rule
 import ds.widgets.Said
 import ds.widgets.SearchHits
 import ds.widgets.Select
+import ds.widgets.SelectRow
 import ds.widgets.Stepper
 import ds.widgets.Tone
 import ds.widgets.rememberFolds
@@ -95,6 +96,15 @@ val ROWS: List<Specimen> = listOf(
         Group("In a group") {
             LinkRow(Samples.row.short, "linkrow", note = Said.Words(Samples.about.short)) {}
             LinkRow(Samples.row.expected, "linkrow", note = Said.Words(Samples.about.expected), state = Said.Tag("On", Tone.OK)) {}
+        }
+    },
+    Specimen("SelectRow", Section.ROWS) {
+        var keep by remember { mutableStateOf("30 d") }
+        SelectRow("Keep backups", listOf("7 d", "30 d", "All"), keep, { it }, "selectrow") { keep = it }
+        SelectRow(Samples.row.long, Samples.months, Samples.months[3], { it }, "selectrow", description = Samples.about.long) {}
+        Group("In a group") {
+            SelectRow(Samples.row.short, listOf("7 d", "30 d"), "7 d", { it }, "selectrow", description = Samples.about.short) {}
+            SelectRow(Samples.row.expected, listOf("7 d", "30 d"), "30 d", { it }, "selectrow") {}
         }
     },
     Specimen("Fold", Section.ROWS, plays = true) { play ->

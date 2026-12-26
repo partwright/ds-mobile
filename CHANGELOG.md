@@ -1,5 +1,18 @@
 # ds-mobile
 
+## Unreleased
+
+A row blooms under the finger, a choice of a few is a row of its own, and nothing holds an empty
+line.
+
+- `LinkRow`, `Fold`, `CheckRow`, `SearchHits` and a dropdown's options grow `PressBloom`'s square
+  from the touch, as an icon and a key do; a button of text still inverts.
+- `SelectRow`: a setting's name, its description and the picked value, opening its options under the
+  row in one tap.
+- `CheckRow` takes no `hint`: its `description` says the whole of it under the name.
+- `Screen`'s `state` is nullable, `null` by default: without one the content starts under the bar.
+  An app that passed nothing loses the empty band.
+
 ## 0.10.2 - 2026-12-26
 
 Nothing for an app to change; 0.10.0 as GitHub builds it, on Linux. 0.10.1 has a tag and no release.

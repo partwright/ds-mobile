@@ -26,6 +26,7 @@ import ds.theme.DsDensity
 import ds.widgets.Button
 import ds.widgets.CheckRow
 import ds.widgets.Group
+import ds.widgets.Hint
 import ds.widgets.IconButton
 import ds.widgets.Select
 import kotlin.test.Test
@@ -46,7 +47,10 @@ class FloatsTest {
                 owner.navigationEventDispatcher.addInput(back)
                 onDispose { owner.navigationEventDispatcher.removeInput(back) }
             }
-            Group("What") { CheckRow("Deduplicate", true, "checkrow_deduplicate", hint = TEXT) { flips++ } }
+            Column {
+                Hint(TEXT, "deduplicate_hint")
+                CheckRow("Deduplicate", true, "checkrow_deduplicate") { flips++ }
+            }
         }) {
             val mark = onNodeWithContentDescription("What it means")
             mark.performClick()
@@ -67,7 +71,7 @@ class FloatsTest {
 
     @Test
     fun aHintsCardKeepsInsideThePhoneAndClearOfItsMark() = DENSITIES.forEach { density ->
-        stage(density = density, content = { CheckRow("Deduplicate", true, "checkrow_deduplicate", hint = Samples.explained.long) {} }) {
+        stage(density = density, content = { Hint(Samples.explained.long, "deduplicate_hint") }) {
             onNodeWithContentDescription("What it means").performClick()
             settle()
             val card = onNodeWithText(Samples.explained.long).fetchSemanticsNode().boundsInWindow

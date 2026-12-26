@@ -229,7 +229,7 @@ val SPECIMENS: List<Specimen> = listOf(
             CheckRow(label, on, "checkrow", Modifier.testTag("check-$i")) { on = !on }
         }
         CheckRow("Off", false, "checkrow_off", enabled = false) {}
-        CheckRow("Off, and on", true, "checkrow_off_and_on", description = Samples.about.expected, hint = Samples.explained.short, enabled = false) {}
+        CheckRow("Off, and on", true, "checkrow_off_and_on", description = Samples.about.expected, enabled = false) {}
     },
     Specimen("Group", Section.CHOICES, plays = true) { play ->
         Samples.about.all.forEachIndexed { i, about ->
@@ -241,7 +241,7 @@ val SPECIMENS: List<Specimen> = listOf(
                         delay(BEAT * row)
                         on = !on
                     }
-                    CheckRow(label, on, "group_checkrow", Modifier.testTag("group-$i-$row"), about, Samples.explained.all[i].takeIf { row == 1 }) { on = !on }
+                    CheckRow(label, on, "group_checkrow", Modifier.testTag("group-$i-$row"), about) { on = !on }
                 }
             }
         }

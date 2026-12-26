@@ -1,6 +1,5 @@
 package ds.widgets
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,7 +59,7 @@ fun LinkRow(
         title,
         note,
         state,
-        modifier.found(key).clickable(role = Role.Button) {
+        modifier.found(key).rowClick(Role.Button) {
             track(event, emptyMap())
             onOpen()
         },

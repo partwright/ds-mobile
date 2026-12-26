@@ -1,6 +1,5 @@
 package ds.widgets
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -92,7 +91,7 @@ fun Fold(
                 title,
                 note,
                 state,
-                modifier.bringIntoViewRequester(line).clickable(role = Role.Button, onClick = toggle).semantics {
+                modifier.bringIntoViewRequester(line).rowClick(Role.Button, onClick = toggle).semantics {
                     if (open) collapse { toggle(); true } else expand { toggle(); true }
                 },
                 open,
