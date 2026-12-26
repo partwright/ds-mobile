@@ -260,19 +260,35 @@ class KeyPressTest {
         }
     }
 
-    @Test
-    fun aNameIsDrawnOnlyWithTheSwitchOnAndRoomOfTheScreenForIt() = DsDensity.entries.forEach { density ->
-        fun drawn(named: Boolean, side: Dp): Boolean {
-            var ink = false
-            stage(density = density, content = {
-                Keys(named) { Tapped(modifier = Modifier.size(side / density.factor)) }
-            }) {
-                val pixels = onNodeWithTag("key").captureToImage().toPixelMap()
-                ink = (0 until pixels.height).flatMap { y -> (0 until pixels.width).map { pixels[it, y] } }.toSet().size > 1
-            }
-            return ink
+    /** Whether [name] is drawn in a key of [side] dp of the screen. */
+    private fun drawn(name: String, side: Dp, density: DsDensity, named: Boolean = true): Boolean {
+        var ink = false
+        stage(density = density, content = { Keys(named) { Tapped(name, Modifier.size(side / density.factor)) } }) {
+            val pixels = onNodeWithTag("key").captureToImage().toPixelMap()
+            ink = (0 until pixels.height).flatMap { y -> (0 until pixels.width).map { pixels[it, y] } }.toSet().size > 1
         }
-        assertEquals(listOf(false, true, true, false), listOf(drawn(false, SIDE), drawn(true, SIDE), drawn(true, LEAST_NAMED), drawn(true, TOO_SMALL)), "$density")
+        return ink
+    }
+
+    @Test
+    fun aNameIsDrawnOnlyWithTheSwitchOnAndRoomOfTheScreenForIt() = DENSITIES.forEach { density ->
+        val drawn = listOf(drawn(NAME, SIDE, density, named = false), drawn(NAME, SIDE, density), drawn(NAME, LEAST_NAMED, density), drawn(NAME, TOO_SMALL, density))
+        assertEquals(listOf(false, true, true, false), drawn, "$density")
+    }
+
+    /** In mono a letter is 0.6 of the type: 48 dp hold eight at 10 dp, and nine only under the floor, at 8.9. */
+    @Test
+    fun aNameThatWouldBeUnderTheFloorIsDroppedAndAHoldSaysIt() {
+        DENSITIES.forEach { density ->
+            assertTrue(drawn("Fourteen", SIDE, density), "$density: 8 letters")
+            assertTrue(!drawn(LONG, SIDE, density), "$density: 9 letters")
+        }
+        stage(density = DENSITIES.first(), content = { Keys(named = true) { Tapped(LONG) } }) {
+            down()
+            pass(HELD)
+            assertTrue(shows(LONG))
+            up()
+        }
     }
 
     /** A long name takes a smaller font, not a wider key. */
@@ -285,6 +301,7 @@ class KeyPressTest {
 
     private companion object {
         const val NAME = "Share"
+        const val LONG = "Dictation"
         val SIDE = 48.dp
         val LEAST_NAMED = 28.dp
         val TOO_SMALL = 27.dp

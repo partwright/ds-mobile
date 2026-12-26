@@ -212,7 +212,7 @@ class JumpsTest {
     fun noStateMovesAnything() {
         // One look per theme: bold is wider in Catppuccin's face and not in mono's.
         val looks = LOOKS.distinctBy { it.theme.meta.name }
-        val problems = looks.flatMap { look -> DsDensity.entries.flatMap { density -> cases.flatMap { run(it, look, density) } } }
+        val problems = looks.flatMap { look -> DENSITIES.flatMap { density -> cases.flatMap { run(it, look, density) } } }
         if (problems.isNotEmpty()) fail(problems.joinToString("\n"))
     }
 

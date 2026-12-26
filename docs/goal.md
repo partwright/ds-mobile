@@ -66,14 +66,20 @@ skill holds the build rules; what this half takes from it:
 ## Units and faces
 
 - The scale and spacing stay ratios of a base, as on the web: the emitter turns `rem` into sp and dp
-  by one factor.
-- **Density is one multiplier**, the app's choice through `DsTheme`: dense, normal or roomy, at 36,
-  44 or 52 dp for anything tapped. `DsTheme` scales `LocalDensity`, so every dp and sp follows with
-  no widget knowing, an app's own layout included; the theme's sizes are the dense ones. The system
+  by one factor, 20, at which mono's spacing goes by 7 dp.
+- **Density is one multiplier**, the app's choice through `DsTheme`: a percent of normal, 75 to 125 by
+  5. Its range, its floors and the target and button at 100 % come from the web half's `schema.js`. `DsTheme` scales `LocalDensity`, so every dp and sp follows with
+  no widget knowing, an app's own layout included; the theme's sizes are those at 100 %. The system
   font scale is not read.
+- **Two floors hold at any percent**: `DsDensity.target` and `button` stop at 36 dp of the screen,
+  the target from 80 % down, and `DsTheme` raises a theme's text to 9. The bundled themes never
+  reach the second: mono's smallest is 9.45 at 75 %. An app's own theme may.
+- **A narrow width changes a widget's shape**, by the scaled dp. An `ActionRow`'s action goes under
+  its text below 300 dp: a 360 dp phone from 125 %, a 320 dp one from 110 %. By width alone, not by
+  how long the words are, so the rows of a screen change together. A `Select` measures its options.
 - What that mechanism does beyond sizes: the theme's hairline is divided back, to the same whole
   pixels at every density; window insets arrive in pixels and stay as they are; a breakpoint
-  compares scaled dp, so a roomy phone is a narrower one; on Android a popup or a dialog is a new
+  compares scaled dp, so a phone at 125 % is a narrower one; on Android a popup or a dialog is a new
   window with the system's density, and `DsWindow` puts the theme's back; a `DsTheme` inside another
   starts from the screen, not from the outer factor; a fling slows sooner, its friction being per
   dp.
@@ -127,8 +133,7 @@ How a screen, its groups and its kept lines are laid out: [screen.md](screen.md)
   designer typed.
 - **Goldens**: `runComposeUiTest` on the JVM, the root captured to PNG and compared with
   `screenshots/`, recaptured in the same change as any visual edit, as the web's `shots.sh` is. One
-  shot per group, theme and scheme at phone width and normal density; tablet width and the other two
-  densities in mono light only: they move layout, not colour. A manual clock stops the indeterminate
+  shot per group, theme and scheme at phone width and 100 %; tablet width, 75 and 125 % in mono light only: they move layout, not colour. A manual clock stops the indeterminate
   sweeps on one frame.
 - **What a still cannot show** has its own tests beside the goldens: `JumpsTest` takes each widget
   through its states and fails when any box moves or resizes, and a new widget adds a case there;

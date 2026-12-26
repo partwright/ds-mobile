@@ -43,7 +43,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Every group of the gallery in every theme and scheme at a phone's width and normal density,
+ * Every group of the gallery in every theme and scheme at a phone's width and 100 %,
  * against screenshots/; in the first look alone, at a tablet's width and at the other densities,
  * which move layout, not colour. Every public widget against the gallery.
  * `./gradlew :reference:jvmTest -Pgoldens=record` rewrites the shots after a visual change.
@@ -60,7 +60,7 @@ class GoldensTest {
         }
         val first = AllThemes.first()
         val tablet = Section.entries.map { Shot(first, first.schemes.first().name, it, Width.TABLET) }
-        val densities = (DsDensity.entries - DsDensity.NORMAL).flatMap { density ->
+        val densities = (DENSITIES - DsDensity.NORMAL).flatMap { density ->
             Section.entries.map { Shot(first, first.schemes.first().name, it, Width.PHONE, density) }
         }
         val problems = (phone + tablet + densities).mapNotNull { shot ->
@@ -71,7 +71,7 @@ class GoldensTest {
 
     @Test
     fun thePickerMatchesItsShot() {
-        val shots = Width.entries.map { it to DsDensity.NORMAL } + (DsDensity.entries - DsDensity.NORMAL).map { Width.PHONE to it }
+        val shots = Width.entries.map { it to DsDensity.NORMAL } + (DENSITIES - DsDensity.NORMAL).map { Width.PHONE to it }
         val problems = shots.mapNotNull { (width, density) ->
             check("picker-${width.name.lowercase()}${density.suffix}", width) { Picker(LOOKS.first(), density, Section.FEEDBACK, {}, {}, {}) }
         }
@@ -187,4 +187,4 @@ class GoldensTest {
 }
 
 /** Nothing for the default, which most shots are in. */
-private val DsDensity.suffix get() = if (this == DsDensity.NORMAL) "" else "-${name.lowercase()}"
+private val DsDensity.suffix get() = if (this == DsDensity.NORMAL) "" else "-$percent"

@@ -58,10 +58,10 @@ import kotlinx.coroutines.delay
 private const val BEAT = 700L
 private const val STEPS = 10
 
-private val KEY = 44.dp
-private val KEY_TALL = 60.dp
-private val KEY_WIDE = 52.dp
-private val PLATE = 40.dp
+private val KEY = 55.dp
+private val KEY_TALL = 75.dp
+private val KEY_WIDE = 65.dp
+private val PLATE = 50.dp
 
 /** A key as an app draws one: its icon at half the cell. */
 @Composable

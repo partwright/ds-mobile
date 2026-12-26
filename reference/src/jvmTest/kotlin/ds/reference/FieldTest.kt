@@ -29,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
 import ds.theme.Ds
 import ds.theme.DsDensity
@@ -94,14 +95,14 @@ class FieldTest {
 
     /** The keyboard comes up over a field already in focus, whose note must come out from under it too. */
     @Test
-    fun aNoteClearsTheKeyboardWithItsField() = DsDensity.entries.forEach { density ->
+    fun aNoteClearsTheKeyboardWithItsField() = DENSITIES.forEach { density ->
         failing.forEach { (name, control) ->
             var keys by mutableStateOf(NO_KEYS)
             stage(density = density, content = {
                 Box(Modifier.height(PHONE_HEIGHT / Ds.density.factor)) {
                     Screen("Name", onBack = Back("back") {}, insets = NO_INSETS, keyboard = WindowInsets(bottom = keys / Ds.density.factor)) {
                         // As many as put the field where the keyboard will be.
-                        Rows("above", ROWS_HIGH / density.target)
+                        Rows("above", (ROWS_HIGH / (density.target * density.factor)).toInt())
                         control()
                         Rows("below", 9)
                     }
@@ -166,7 +167,7 @@ class FieldTest {
     }
 
     @Test
-    fun aDropdownsWordsStandClearOfItsArrow() = DsDensity.entries.forEach { density ->
+    fun aDropdownsWordsStandClearOfItsArrow() = DENSITIES.forEach { density ->
         stage(density = density, content = { Select(Samples.months, Samples.months.last(), { it }, "select", Modifier.testTag("months")) {} }) {
             val pixels = onNodeWithTag("months").captureToImage().toPixelMap()
             val inked = (INSET until pixels.width - INSET).filter { x -> (INSET until pixels.height - INSET).any { y -> far(pixels[x, y]) } }
@@ -232,9 +233,9 @@ class FieldTest {
         const val LONG_NOTE = "The server read this, thought about it for eleven seconds, and declined on principle."
         val NO_INSETS = WindowInsets(0, 0, 0, 0)
         const val KEYS_STEPS = 10
-        const val ROWS_HIGH = 370
+        val ROWS_HIGH = 370.dp
 
-        // In the stage's pixels, two to a dp, at the normal density.
+        // In the stage's pixels, two to a dp, at 100 %.
         const val INSET = 6
         const val BOX = 88
         const val PADDING = 34

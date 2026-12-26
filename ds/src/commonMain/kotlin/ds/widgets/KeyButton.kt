@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -24,6 +23,7 @@ import ds.theme.Ds
 import ds.theme.Tracked
 import ds.theme.dsContext
 import ds.theme.focusRing
+import ds.tokens.DensityTokens
 import kotlin.math.roundToInt
 
 /** What a key does, told by its symbol's colour: the fill stays the keyboard's, and the name plain ink, to be read. */
@@ -51,8 +51,8 @@ fun Keys(named: Boolean, repeat: KeyRepeat = KeyRepeat(), content: @Composable (
  * hold. A finger that leaves it, or a scroll, cancels. Without [onTap] it is a picture with a name.
  *
  * [face] draws in the ink it is given and may fill the cell: an icon takes about half,
- * `fillMaxSize(0.5f)`. In a [Keys] with names on, [name] stands under it, dropped where a side of the
- * cell is under 28 dp of the screen. [raised] is the fill at rest; [plate], the centred square the
+ * `fillMaxSize(0.5f)`. In a [Keys] with names on, [name] stands under it, smaller where it must be, and is
+ * dropped where a side of the cell is under 28 dp of the screen or the text would be under 9. [raised] is the fill at rest; [plate], the centred square the
  * fill and the press keep to, for a cell narrower than its neighbours.
  *
  * [event] is reported once a press, however long it repeats, and says whether it was held. Keys that
@@ -101,41 +101,38 @@ fun KeyButton(
     }
 }
 
-/** [symbol] over [name], which goes where the cell is too small to read it in. */
+/**
+ * [symbol] over [name], in one line drawn smaller until it fits: a name never widens its key. It goes
+ * where the cell is too small to read it in, or the text would be under the density's floor.
+ */
 @Composable
 private fun Face(name: String?, ink: Color, modifier: Modifier, symbol: @Composable () -> Unit) {
-    val least = NAMED_SIDE.value * dsContext().screen.density
+    val screen = dsContext().screen.density
+    val style = Ds.type.micro.copy(color = ink)
     Layout(
         content = {
             Box(contentAlignment = Alignment.Center) { symbol() }
-            if (name != null) BasicText(name, Modifier.clearAndSetSemantics {}.shrunkToWidth(), Ds.type.micro.copy(color = ink), softWrap = false, maxLines = 1)
+            if (name != null) BasicText(name, Modifier.clearAndSetSemantics {}, style, softWrap = false, maxLines = 1)
         },
         modifier,
     ) { parts, cell ->
-        val room = cell.copy(minWidth = 0, minHeight = 0)
+        val picture = parts[0].measure(cell.copy(minWidth = 0, minHeight = 0))
+        val line = parts.getOrNull(1)?.measure(Constraints())
+        val scale = if (line == null) 1f else (cell.maxWidth.toFloat() / line.width.coerceAtLeast(1)).coerceAtMost(1f)
         // Half a pixel: a side of exactly 28 dp may have been rounded down.
-        val fits = minOf(cell.maxWidth, cell.maxHeight) >= least - 0.5f
-        val placed = parts.filterIndexed { i, _ -> i == 0 || fits }.map { it.measure(room) }
-        val width = placed.maxOf { it.width }
-        layout(width, placed.sumOf { it.height }) {
-            var y = 0
-            placed.forEach {
-                it.place((width - it.width) / 2, y)
-                y += it.height
+        val roomy = minOf(cell.maxWidth, cell.maxHeight) + ROUNDING >= NAMED_SIDE.value * screen
+        val read = style.fontSize.toPx() * scale + FLOAT_ERROR >= DensityTokens.leastText.value * screen
+        val shown = line?.takeIf { roomy && read }
+        val wide = ((shown?.width ?: 0) * scale).roundToInt()
+        val high = ((shown?.height ?: 0) * scale).roundToInt()
+        val width = maxOf(picture.width, wide)
+        layout(width, picture.height + high) {
+            picture.place((width - picture.width) / 2, 0)
+            shown?.placeWithLayer((width - wide) / 2, picture.height) {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0f, 0f)
             }
-        }
-    }
-}
-
-/** One line drawn smaller until it fits, down to [NAME_LEAST] of its size and cut after that: a name never widens its key. */
-private fun Modifier.shrunkToWidth() = layout { measurable, room ->
-    val line = measurable.measure(Constraints())
-    val scale = (room.maxWidth.toFloat() / line.width.coerceAtLeast(1)).coerceIn(NAME_LEAST, 1f)
-    layout((line.width * scale).roundToInt().coerceAtMost(room.maxWidth), (line.height * scale).roundToInt()) {
-        line.placeWithLayer(0, 0) {
-            scaleX = scale
-            scaleY = scale
-            transformOrigin = TransformOrigin(0f, 0f)
         }
     }
 }
@@ -157,4 +154,5 @@ private const val TONE_TINT = 0.7f
 
 // Of the screen, whatever the density: under this a name is too small to read.
 private val NAMED_SIDE = 28.dp
-private const val NAME_LEAST = 0.5f
+private const val ROUNDING = 0.5f
+private const val FLOAT_ERROR = 0.001f

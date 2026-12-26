@@ -39,11 +39,12 @@ fun <T> Tabs(
     val ink = Ds.palette
     val track = dsContext().track
     val hairline = Ds.theme.shape.hairline
+    val height = CONTROL
     FlowRow(
         modifier.fillMaxWidth().selectableGroup().drawBehind {
             // Between the lines; the last one's is the Rule below.
             val line = hairline.roundToPx().toFloat()
-            val pitch = CONTROL.roundToPx() + line
+            val pitch = height.roundToPx() + line
             var y = pitch - line
             while (y + line < size.height) {
                 drawRect(ink.line, Offset(0f, y), Size(size.width, line))
@@ -55,7 +56,7 @@ fun <T> Tabs(
         options.forEachIndexed { i, o ->
             val on = o == selected
             Box(
-                Modifier.height(CONTROL).widthIn(min = CONTROL).testTag(tag(o)).selectable(on, role = Role.Tab) {
+                Modifier.height(height).widthIn(min = height).testTag(tag(o)).selectable(on, role = Role.Tab) {
                     track(event, mapOf(Tracked.INDEX to i.toString()))
                     onPick(o)
                 },

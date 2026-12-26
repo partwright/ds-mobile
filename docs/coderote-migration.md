@@ -14,11 +14,24 @@ One session orchestrates: it holds this page, writes the style's rules, merges a
 subagents write the code, one branch each. After a compaction, read this page again first.
 
 - Rules in the philosophy: done (percent, floors, narrow sheets, the press).
+- Density: merged, web half tagged 1.15.0 locally. `DsDensity(percent)`, `ALL`, `NORMAL`; `target` and
+  `button` are `Dp`. An app multiplies its own layout constants by 1.25 and stores the percent.
+  Guard's `GuardStore.kt` stores the old enum's name and `AppearanceScreen.kt` labels it: step 2
+  rewrites both; `KeyboardsTab.kt` in `:app` names `DsDensity.DENSE`.
+- Press: built, its branch is taking in density. The bloom's ground is 1.11 to 1.32:1 pressed, so it
+  fails 3:1 as feared; `ColourTest` asks a bloom for a change of colour and shape instead.
+  `Progress(null)` replaces `Spinner`, but fills the width: three uses beside text
+  (`ModelCatalogue`, `CommandsScreen`, `SessionStatus`) need a line or a `weight` in step 4.
+  For step 5: coderote passes `ViewConfiguration`'s repeat times into `Keys(repeat = KeyRepeat(..))`;
+  keys that type text share one event; the blue MOVE tone needs a role in the web half, in mono it
+  looks plain; Tab on a hardware keyboard reaches keys now and must not take the terminal's focus.
 - Step 1, three branches of this repository, worktrees in the lab's `.cache/ds-mobile/worktrees/`:
   `density` (also the web half's emitter, tag 1.15.0), `row` (list row, `canFail`, raise and results
   list), `press` (bloom, key button, name switch, `Spinner`, the `IconButton`, `Tag` and `Label`
   entries). Merge order: density, row, press; goldens recaptured after each merge.
 - Steps 2 to 5: not started.
+- **No emulator checks and no walker for now** (the owner): slow and dear for what they show at this
+  stage. Every subagent's brief says so; desktop goldens and tests carry the proof.
 
 ## Where it stands
 
@@ -88,7 +101,7 @@ layout, not a swap of widgets.
    stored. A key is a library type: an id, a name, a tone, whether it repeats, what a hold
    opens. **The consumer passes the drawable of each action key** and what a tap does; the library
    ships no key icons, as `IconButton` ships none. A text key draws its own text.
-6. **`Spinner`**, if `Progress` without a fraction does not replace it.
+6. **`Spinner`**: nothing, `Progress` without a fraction replaces it.
 
 **Stays in coderote**: the list of its actions (`KeyAction`: ids, names, drawables) and what each
 sends to the terminal, the contents of the commands and phrases menus, dictation behind its key, the
@@ -102,7 +115,7 @@ use: haptics and timeouts go through Compose's own, the toast through the librar
 ## Decisions
 
 1. **Press: the recommendation taken**, the owner may still turn it. The bloom for icon buttons and keys, inversion for rows and text buttons.
-   [philosophy.md](../../ds-web/docs/philosophy.md) says so now. The bloom is 10 % ink and may fail the contrast `ColourTest` asks of a press.
+   [philosophy.md](../../ds-web/docs/philosophy.md) says so now.
 2. **Density becomes a percent: decided.** One number from 75 to 125 % of normal, replacing the
    three steps, coderote's `uiTextPercent` and Guard's choice. Recommended step: 5, 11 values. One
    factor multiplies text, spacing and targets, as Electron's zoom does; no table per percent, whose
@@ -118,19 +131,19 @@ use: haptics and timeouts go through Compose's own, the toast through the librar
      text never under 9 dp; a line never under one physical pixel and always whole pixels, which
      `Dp.unscaled` in `DsDensity.kt` does already and a test should pin.
    - **Narrow layouts change shape, not spacing**: by the scaled width, a row's action goes under
-     its text and cells fall to a dropdown. At 125 % a 320 dp phone has 209 dp of layout. The widths
-     where each widget changes are found on the reference app.
+     its text and cells fall to a dropdown. At 125 % a 320 dp phone has 256 dp of layout.
+     `ActionRow` changes below 300 dp of it.
 
    In dp, computed, the line height taken as 1.32:
 
    | percent               | value, note, label | spacing               | target | button | Agent tools line |
    |-----------------------|--------------------|-----------------------|--------|--------|------------------|
-   | 75                    | 11.6, 9.2, 9.7     | 5.25, 10.5, 15.75, 21 | 36     | 36     | 38               |
-   | 80, near dense today  | 12.4, 9.9, 10.3    | 5.6, 11.2, 16.8, 22.4 | 36     | 38     | 41               |
-   | 90, coderote's        | 14.0, 11.1, 11.6   | 6.3, 12.6, 18.9, 25.2 | 40     | 43     | 46               |
-   | 100, normal           | 15.5, 12.3, 12.9   | 7, 14, 21, 28         | 44     | 48     | 51               |
-   | 120, near roomy today | 18.6, 14.8, 15.5   | 8.4, 16.8, 25.2, 33.6 | 53     | 58     | 61               |
-   | 125                   | 19.4, 15.4, 16.1   | 8.75, 17.5, 26.25, 35 | 55     | 60     | 63               |
+   | 75                    | 11.9, 9.4, 9.9     | 5.25, 10.5, 15.75, 21 | 36     | 36     | 39               |
+   | 80, dense before      | 12.7, 10.1, 10.6   | 5.6, 11.2, 16.8, 22.4 | 36     | 38     | 41               |
+   | 90, coderote's        | 14.3, 11.3, 11.9   | 6.3, 12.6, 18.9, 25.2 | 40     | 43     | 46               |
+   | 100, normal           | 15.9, 12.6, 13.2   | 7, 14, 21, 28         | 44     | 48     | 52               |
+   | 115, near roomy       | 18.3, 14.5, 15.2   | 8.05, 16.1, 24.15, 32.2 | 51   | 55     | 59               |
+   | 125                   | 19.9, 15.8, 16.5   | 8.75, 17.5, 26.25, 35 | 55     | 60     | 65               |
 
    - `DsDensity` stops being an enum: the percent gives the factor. The button grows in proportion,
      where today it has a scale of its own (40, 48, 56).
@@ -159,7 +172,8 @@ Each step ends with its gate green and can ship alone.
 5. **Keyboards** into the library with their keys, tag 0.9.0, then coderote passes its drawables and
    actions. Last, because the owner types on them all day and nothing else waits for it.
 
-Shots before and after: `SettingsShotsTest` through coderote's `scripts/ui-test.sh`, on an emulator.
+Shots before and after, only once the owner asks: `SettingsShotsTest` through coderote's
+`scripts/ui-test.sh`, on an emulator.
 
 ## Cost
 
