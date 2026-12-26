@@ -92,10 +92,10 @@ class KeyPressTest {
         down()
         pass(HELD)
         assertTrue(shows(NAME))
-        pass(SETTLE_MS * 3)
+        pass(HOLD_MS * 3)
         assertTrue(shows(NAME), "gone under the finger")
         up()
-        pass(SETTLE_MS * 3)
+        pass(HOLD_MS * 3)
         assertTrue(!shows(NAME), "still there")
         assertEquals(0, taps)
     }
@@ -106,7 +106,7 @@ class KeyPressTest {
         pass(HELD)
         assertEquals(1, holds)
         assertTrue(!shows(NAME))
-        pass(SETTLE_MS)
+        pass(HOLD_MS)
         up()
         pass(SHORT)
         assertEquals(1 to 0, holds to taps)
@@ -126,7 +126,7 @@ class KeyPressTest {
         assertTrue(taps in 10..11, "$taps in half a second at one each 50 ms")
         up()
         val fired = taps
-        pass(SETTLE_MS)
+        pass(HOLD_MS)
         assertEquals(fired, taps, "after the finger is up")
         assertTrue(!shows(NAME))
         down()
@@ -155,12 +155,12 @@ class KeyPressTest {
                 pass(SHORT)
                 assertNotEquals(rest, corner(), "no bloom")
                 onNodeWithTag("key").performTouchInput { moveTo(Offset(width * 3f, height / 2f)) }
-                pass(SETTLE_MS)
+                pass(HOLD_MS)
                 assertEquals(rest, corner(), "still pressed")
                 // Back on the key, the press is over all the same.
                 onNodeWithTag("key").performTouchInput { moveTo(center) }
                 up()
-                pass(SETTLE_MS)
+                pass(HOLD_MS)
                 assertEquals(0 to 0, taps to holds)
             }
         }
@@ -170,7 +170,7 @@ class KeyPressTest {
             val fired = taps
             assertTrue(fired > 1)
             onNodeWithTag("key").performTouchInput { moveTo(Offset(width * 3f, height / 2f)) }
-            pass(SETTLE_MS)
+            pass(HOLD_MS)
             assertEquals(fired, taps)
         }
     }
@@ -187,9 +187,9 @@ class KeyPressTest {
             down()
             pass(SHORT)
             onNodeWithTag("key").performTouchInput { repeat(4) { moveBy(Offset(0f, -10f)) } }
-            pass(SETTLE_MS)
+            pass(HOLD_MS)
             up()
-            pass(SETTLE_MS)
+            pass(HOLD_MS)
             assertEquals(0 to 0, taps to holds, "repeats $repeats")
         }
     }
@@ -204,7 +204,7 @@ class KeyPressTest {
             }
         }) {
             onNodeWithTag("key").performTouchInput { click() }
-            pass(SETTLE_MS)
+            pass(HOLD_MS)
             assertEquals(1 to 0, taps to rows)
         }
     }
@@ -250,7 +250,7 @@ class KeyPressTest {
             assertEquals(1 to 0, taps to holds)
             assertNotEquals(rest, rim(), "Enter took the ring")
             // The keyboard's own repeats come as it is held.
-            key.performKeyInput { keyDown(Key.Enter); advanceEventTime(SETTLE_MS); keyUp(Key.Enter) }
+            key.performKeyInput { keyDown(Key.Enter); advanceEventTime(HOLD_MS); keyUp(Key.Enter) }
             pass(SHORT)
             assertEquals(1 to 1, taps to holds)
             onNodeWithTag("icon").requestFocus()

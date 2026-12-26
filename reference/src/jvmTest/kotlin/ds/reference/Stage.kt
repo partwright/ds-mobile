@@ -30,8 +30,11 @@ const val STAGE = "stage"
 /** The ends of the range and its middle: what holds at these holds between. */
 val DENSITIES = listOf(75, 100, 125).map(::DsDensity)
 
-/** Past every state change's tween, in ms. */
-const val SETTLE_MS = 1000L
+/** Past every state change's tween, in ms; no longer, since each frame of it is drawn. */
+const val SETTLE_MS = 300L
+
+/** Past a long press and its tween, in ms: also the wait that proves none came. */
+const val HOLD_MS = 1000L
 
 /** A phone's screen showing [content] in [look] at [density], [scale] pixels to a dp, reporting to [track], then [test]. */
 @OptIn(ExperimentalTestApi::class)

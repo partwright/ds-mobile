@@ -1,7 +1,9 @@
 package ds.reference
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import ds.theme.Ds
 import ds.theme.DsDensity
 import ds.widgets.Back
 import ds.widgets.Button
@@ -24,9 +27,9 @@ import ds.widgets.ButtonKind
 import ds.widgets.CheckRow
 import ds.widgets.Field
 import ds.widgets.Hint
+import ds.widgets.IconButton
 import ds.widgets.KeyState
 import ds.widgets.KeyTone
-import ds.widgets.IconButton
 import ds.widgets.Select
 import ds.widgets.Tabs
 import ds.widgets.Tag
@@ -126,6 +129,8 @@ class ColourTest {
     fun aBloomShowsAHoldShowsMoreAndTheFaceStaysReadable() = LOOKS.forEach { look ->
         stage(look, content = {
             Column {
+                // Room for the first name above its widget, not over the next.
+                Spacer(Modifier.height(Ds.density.target * 2))
                 ButtonKind.entries.forEach { IconButton(Icons.log, "Log", "log", Modifier.testTag(it.name), kind = it) {} }
                 IconButton(Icons.log, "Log", "log", Modifier.testTag("DISABLED"), enabled = false, whyDisabled = "Later") {}
                 TopBar("Backup", onBack = Back("back", "back") {}) { IconButton(Icons.log, "Log", "log", Modifier.testTag("bar")) {} }
@@ -134,19 +139,19 @@ class ColourTest {
                 SampleKey("Log", raised = false, modifier = Modifier.testTag("key bare"))
             }
         }) {
-            val tags = ButtonKind.entries.map { it.name } + listOf("DISABLED", "back", "bar", "key bare") +
-                (KeyTone.entries + KeyState.entries).map { "key $it" }
+            val tags = ButtonKind.entries.map { it.name } + listOf("DISABLED", "back", "bar") +
+                (KeyTone.entries + KeyState.entries).map { "key $it" } + "key bare"
             tags.forEach { tag ->
                 val node = onNodeWithTag(tag)
                 val rest = node.bloomed()
                 node.performTouchInput { down(center) }
                 mainClock.advanceTimeBy(GROWN_MS)
                 val pressed = node.bloomed()
-                mainClock.advanceTimeBy(SETTLE_MS)
+                mainClock.advanceTimeBy(HOLD_MS)
                 val held = node.bloomed()
                 node.performTouchInput { up() }
-                // Until the name it said is gone too: it floats over the widget above.
-                mainClock.advanceTimeBy(SETTLE_MS * 3)
+                // The name it said still floats, but over the widget above: tags go down the column.
+                mainClock.advanceTimeBy(SETTLE_MS)
                 val press = apart(rest.ground, pressed.ground)
                 val hold = apart(pressed.ground, held.ground)
                 println(

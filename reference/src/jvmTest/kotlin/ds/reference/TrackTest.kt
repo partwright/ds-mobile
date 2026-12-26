@@ -126,7 +126,7 @@ class TrackTest {
         says("enter" to tapped, CALLBACK) { tap("tap") }
         says { hold("tap") }
         // The name it said floats over the next key until it is read.
-        mainClock.advanceTimeBy(SETTLE_MS)
+        mainClock.advanceTimeBy(HOLD_MS * 2)
         says("slash" to tapped, CALLBACK) { tap("menu") }
         says("slash" to held, CALLBACK) { hold("menu") }
         says("left" to tapped, CALLBACK) { tap("repeat") }
