@@ -1,6 +1,6 @@
 # ds-mobile
 
-## Unreleased
+## 0.9.0 - 2026-12-26
 
 - `Unscaled { }` keeps the screen's dp inside at any density, its text still following; `Scaled { }`
   inside brings the density back. `Ds.scaled` tells the side, `Ds.unscaled` is the density for a
