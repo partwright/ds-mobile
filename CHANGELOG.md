@@ -1,6 +1,6 @@
 # ds-mobile
 
-## Unreleased
+## 0.10.0 - 2026-12-26
 
 What a keyboard of an app's own is built on; its keys, their order and its storage stay in the app.
 
