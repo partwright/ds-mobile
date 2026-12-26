@@ -78,4 +78,6 @@ both halves: [the group's CLAUDE.md](../CLAUDE.md).
 - [`docs/screen.md`](docs/screen.md) — where `Screen` puts its actions, the kept lines, how a
   `Group` measures.
 - [`docs/consuming.md`](docs/consuming.md) — how an app takes this half, what it sets.
+- [`docs/coderote-migration.md`](docs/coderote-migration.md) — the hand-off for coderote's move:
+  what the library takes from it first, the order, the open decisions.
 - [`docs/releasing.md`](docs/releasing.md) — what a release holds and how it is published.
