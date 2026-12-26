@@ -1,6 +1,6 @@
 # ds-mobile
 
-## Unreleased
+## 0.8.0 - 2026-12-26
 
 Density is a percent. An app replaces its `DENSE`, `NORMAL` and `ROOMY`, and multiplies its own
 layout constants by 1.25: they are now written at 100 %, not at the dense size.
