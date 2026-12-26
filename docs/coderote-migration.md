@@ -49,6 +49,9 @@ subagents write the code, one branch each. After a compaction, read this page ag
   end of the step 4 brief.
 - **v0.10.0 tagged locally**, gate green: `KeyStrip`, `KeyPanel`, `FloatingWindow`, `Swap`, and by
   parameters what coderote's keys and screens lacked. Coderote passes `narrowest = 33.dp` to the strip.
+- **Public**: ds-web v1.15.0, ds-mobile v0.8.0 and v0.10.0 on GitHub; v0.9.0 stays local. Coderote's main
+  holds steps 1 to 4 on v0.8.0, pushed; the owner builds and looks at it on the phone. The last change
+  follows it into main once its gate is green.
 - For every brief: Gradle in the foreground, only the test class in hand until one full gate at the
   end, `jstack` on anything past five minutes. The owner reviews the look once, at the end.
 - Another session works on coderote's terminal (branch
