@@ -6,13 +6,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -20,10 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -65,35 +60,34 @@ fun Button(
     onClick: () -> Unit,
 ) {
     val saying = remember(enabled) { Saying() }
+    val look = buttonLook(kind, enabled, busy)
+    val tap = buttonTap(event, enabled, busy, whyDisabled, saying, onClick)
     // Outside the press, which turns the fill and its own edge to the sheet: held, the box keeps this one.
-    val bar = LocalInBar.current
-    val kept = if (kind == ButtonKind.PRIMARY && (enabled || busy) && !bar) Modifier.border(Ds.theme.shape.hairline, Ds.palette.text, Ds.corner) else Modifier
-    Pressed(event, modifier.height(SIDE).widthIn(min = SIDE).then(kept), kind, enabled, busy, whyDisabled, saying, onClick = onClick) { ink ->
-        Steady(text, Ds.type.value.copy(color = ink).chosen(enabled || busy), Modifier.padding(horizontal = Ds.space.space2), reserve)
+    val kept = if (kind == ButtonKind.PRIMARY && !look.off && !look.bare) Modifier.border(Ds.theme.shape.hairline, Ds.palette.text, Ds.corner) else Modifier
+    val source = remember { MutableInteractionSource() }
+    val tapped = modifier.height(SIDE).widthIn(min = SIDE).then(kept)
+        .clickable(source, indication = null, enabled = tap != null, role = Role.Button) { tap?.invoke() }
+        .buttonState(look.off, busy, whyDisabled)
+        .clip(Ds.corner).indication(source, LocalIndication.current)
+    val corner = Ds.corner
+    Box(look.box(tapped) { background(it, corner) }, contentAlignment = Alignment.Center) {
+        Steady(text, Ds.type.value.copy(color = look.words).chosen(enabled || busy), Modifier.padding(horizontal = Ds.space.space2), reserve)
+        if (busy) Busy(look.words)
+        Toast(saying)
     }
 }
 
-/**
- * The box of a [Button] and an [IconButton]: role, state and press in one place. [name] is what a
- * screen reader says where the words are not the label; [content] draws in the colour it is given.
- * With a [foot] the box is a square, the foot stands under it, and both are one place to tap.
- */
+/** How a [Button] and an [IconButton] of one kind and state look. */
+internal class ButtonLook(val words: Color, private val fill: Color, private val edge: Color, val off: Boolean, val bare: Boolean) {
+    /** The box: [ground] draws the fill it is given, under the edge. */
+    @Composable
+    fun box(modifier: Modifier, ground: Modifier.(Color) -> Modifier): Modifier =
+        modifier.ground(fill).border(Ds.theme.shape.hairline, edge, Ds.corner)
+}
+
 @Composable
-internal fun Pressed(
-    event: String,
-    modifier: Modifier,
-    kind: ButtonKind,
-    enabled: Boolean,
-    busy: Boolean,
-    whyDisabled: String?,
-    saying: Saying,
-    name: String? = null,
-    foot: (@Composable () -> Unit)? = null,
-    onClick: () -> Unit,
-    content: @Composable BoxScope.(Color) -> Unit,
-) {
+internal fun buttonLook(kind: ButtonKind, enabled: Boolean, busy: Boolean): ButtonLook {
     val ink = Ds.palette
-    val track = dsContext().track
     val off = !enabled && !busy
     // A bar's buttons are bare: the word or icon on the bar's ground, the press alone shows the box.
     val bare = LocalInBar.current
@@ -116,52 +110,32 @@ internal fun Pressed(
         kind == ButtonKind.DANGER -> ink.danger
         else -> ink.muted
     }
-    val source = remember { MutableInteractionSource() }
-    val tapped = Modifier
-        .clickable(source, indication = null, enabled = !busy && (enabled || whyDisabled != null), role = Role.Button) {
-            track(event, mapOf(Tracked.ENABLED to enabled.toString()))
-            if (enabled) {
-                saying.stop()
-                onClick()
-            } else {
-                whyDisabled?.let { saying.say(it) }
-            }
-        }
-        .semantics {
-            name?.let { contentDescription = it }
-            if (off) {
-                disabled()
-                // Not a custom action: Android runs none on a disabled node.
-                whyDisabled?.let { stateDescription = it }
-            }
-            if (busy) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-        }
-    // The press shows on the box alone, not on the word under it.
-    val box = Modifier.clip(Ds.corner).indication(source, LocalIndication.current)
-        .background(fill, Ds.corner).border(Ds.theme.shape.hairline, edge, Ds.corner)
-    val inside = @Composable { place: Modifier ->
-        Box(place.then(box), contentAlignment = Alignment.Center) {
-            content(words)
-            if (busy) Busy(words)
-            Toast(saying)
-        }
-    }
-    if (foot == null) {
-        inside(modifier.then(tapped))
-    } else {
-        Column(modifier.then(tapped), Arrangement.spacedBy(WORD_GAP), Alignment.CenterHorizontally) {
-            inside(Modifier.testTag(ICON_SQUARE).requiredSize(SIDE))
-            foot()
-        }
+    return ButtonLook(words, fill, edge, off, bare)
+}
+
+/** What a tap does: reports, then acts, or says why the button is off; null where it does nothing. */
+@Composable
+internal fun buttonTap(event: String, enabled: Boolean, busy: Boolean, whyDisabled: String?, saying: Saying, onClick: () -> Unit): (() -> Unit)? {
+    val track = dsContext().track
+    if (busy || (!enabled && whyDisabled == null)) return null
+    return {
+        track(event, mapOf(Tracked.ENABLED to enabled.toString()))
+        saying.stop()
+        if (enabled) onClick() else whyDisabled?.let { saying.say(it) }
     }
 }
 
-/** The test tag of an icon button's square, under the button's own. */
-const val ICON_SQUARE = "ds_square"
+/** Off, and why, or busy, said to a screen reader. */
+internal fun Modifier.buttonState(off: Boolean, busy: Boolean, whyDisabled: String?) = semantics {
+    if (off || busy) disabled()
+    // Not a custom action: Android runs none on a disabled node.
+    if (off) whyDisabled?.let { stateDescription = it }
+    if (busy) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+}
 
 /** The sweep along the button's foot, as wide as the words made it and no wider. */
 @Composable
-private fun BoxScope.Busy(color: Color) = Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomCenter) {
+internal fun BoxScope.Busy(color: Color) = Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomCenter) {
     Sweep(Modifier.padding(start = SWEEP_INSET, end = SWEEP_INSET, bottom = SWEEP_INSET), color, Color.Transparent)
 }
 

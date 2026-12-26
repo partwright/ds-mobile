@@ -61,6 +61,9 @@ with the mobile one, never beside it.
 - **Taps**: `clickable`, `selectable` and `toggleable` invert by themselves. A fill goes after the
   tap, `Modifier.clickable {}.background()`: one before it is covered by the press. A scrim that
   closes something passes `indication = null`.
+- **Keys**: `KeyButton` in a `Keys(named, repeat)`. On Android make its `KeyRepeat` from
+  `ViewConfiguration.getKeyRepeatTimeout()` and `getKeyRepeatDelay()`: Compose does not read that
+  setting. Keys that type text share one `event`: one each would report what is typed.
 - **Words that change in place**: a `Button`, `IconButton` or `Tag` that will say something else
   lists it in `reserve`, and so does the `Settled` that replaces a button. An action that can be
   undone happens at once, and its button becomes "Undo" this way.

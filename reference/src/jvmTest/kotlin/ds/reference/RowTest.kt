@@ -64,11 +64,13 @@ class RowTest {
                     Fold("Name", "row", Folds(), Modifier.testTag("fold"), Said.Words("Note"), Said.Tag("On", Tone.OK)) {}
                 }
             }) {
-                val most = box("value").height + box("micro").height + 2 * space
+                val lines = box("value").height + box("micro").height + 2 * space
                 val target = density.target.value * density.factor * SCALE
+                // A small face at 75 % is lower than the least target.
+                val most = maxOf(lines, target)
                 listOf("bare", "words", "tag", "fold").forEach {
                     val high = box(it).height
-                    println("row ${look.label} ${density.percent} % $it %.1f dp, at most %.1f, a target %.1f".format(high / SCALE, most / SCALE, target / SCALE))
+                    println("row ${look.label} ${density.percent} %% $it %.1f dp, at most %.1f, a target %.1f".format(high / SCALE, most / SCALE, target / SCALE))
                     assertTrue(high <= most + ROUNDING, "${look.label} ${density.percent} % $it: $high over $most px")
                     assertTrue(high >= target - ROUNDING, "${look.label} ${density.percent} % $it: $high under a target, $target px")
                 }

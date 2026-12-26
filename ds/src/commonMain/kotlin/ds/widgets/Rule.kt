@@ -16,9 +16,12 @@ import ds.theme.Ds
 fun Rule(modifier: Modifier = Modifier, color: Color = Ds.palette.lineSoft) =
     Box(modifier.fillMaxWidth().height(Ds.theme.shape.hairline).background(color))
 
-/** The web's Label: uppercase, tracked, muted; its line no higher than the type, to stand close to what it names. */
+/**
+ * The web's Label: uppercase, tracked, muted. Compose trims the line height above the first line and
+ * under the last, so it is the step between the lines of one that wraps and moves no other.
+ */
 @Composable
 fun Label(text: String, modifier: Modifier = Modifier) =
     BasicText(text.uppercase(), modifier, style = Ds.type.label.copy(lineHeight = LINE))
 
-private val LINE = 1.em
+private val LINE = 1.3.em

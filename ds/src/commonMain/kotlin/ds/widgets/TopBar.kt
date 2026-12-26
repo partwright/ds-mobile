@@ -2,7 +2,8 @@ package ds.widgets
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,13 +22,15 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +41,7 @@ import ds.resources.ds_back
 import ds.theme.Ds
 import ds.theme.Tracked
 import ds.theme.dsContext
+import ds.theme.focusRing
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -99,17 +103,24 @@ internal fun Bar(
     }
 }
 
+/** An icon like any other in the bar: it blooms, and a hold says its name. */
 @Composable
-private fun BackArrow(name: String, tag: String?, onBack: () -> Unit) = Box(
-    (if (tag == null) Modifier else Modifier.testTag(tag)).size(SIDE).clickable(role = Role.Button, onClickLabel = name, onClick = onBack),
-    contentAlignment = Alignment.Center,
-) {
-    Image(
-        painterResource(Res.drawable.ds_arrow_back),
-        contentDescription = name,
-        modifier = Modifier.size(ICON),
-        colorFilter = ColorFilter.tint(Ds.palette.text),
-    )
+private fun BackArrow(name: String, tag: String?, onBack: () -> Unit) {
+    val saying = remember { Saying() }
+    val source = remember { MutableInteractionSource() }
+    val bloom = rememberPressBloom()
+    val ink = Ds.palette.text
+    with(bloom) {
+        Box(
+            (if (tag == null) Modifier else Modifier.testTag(tag)).size(SIDE)
+                .keyPress(name, KeyActions(tap = { onBack() }), bloom, saying, source)
+                .clip(Ds.corner).indication(source, focusRing()).bloom(Color.Transparent, ink, Ds.corner),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(painterResource(Res.drawable.ds_arrow_back), contentDescription = null, Modifier.face().size(ICON), colorFilter = ColorFilter.tint(ink))
+            Toast(saying)
+        }
+    }
 }
 
 private val BAR_PADDING = 5.dp

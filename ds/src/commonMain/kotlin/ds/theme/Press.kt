@@ -1,9 +1,12 @@
 package ds.theme
 
+import androidx.compose.foundation.Indication
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -24,14 +27,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The style's press, for everything tapped: the sheet and the ink trade places under the finger,
- * and keyboard focus draws a ring. No hover: a touch can leave one behind, and the row stays
+ * The style's press, for a row and a button of text: the sheet and the ink trade places under the
+ * finger, and keyboard focus draws a ring. An icon and a key bloom instead ([focusRing]), so theirs
+ * does not invert. No hover: a touch can leave one behind, and the row stays
  * inverted. A fill goes after the tap in the modifier chain, `clickable {}.background()`, or the
  * inversion covers it.
  */
-internal data class Inversion(val ink: Color, val sheet: Color, val hairline: Dp) : IndicationNodeFactory {
+internal data class Inversion(val ink: Color, val sheet: Color, val hairline: Dp, val inverts: Boolean = true) : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode = InversionNode(this, interactionSource)
 }
+
+/** The keyboard's ring alone, for what answers a finger with a bloom. */
+@Composable
+@ReadOnlyComposable
+internal fun focusRing(): Indication = Inversion(Ds.palette.text, Ds.palette.bg, Ds.theme.shape.hairline, inverts = false)
 
 private class InversionNode(private val look: Inversion, private val source: InteractionSource) :
     Modifier.Node(),
@@ -47,7 +56,7 @@ private class InversionNode(private val look: Inversion, private val source: Int
                 when (interaction) {
                     is PressInteraction.Press -> {
                         release?.cancel()
-                        pressed = true
+                        pressed = look.inverts
                         // The ring is for the keyboard: a tap takes focus too.
                         focused = false
                     }

@@ -22,6 +22,14 @@ layout constants by 1.25: they are now written at 100 %, not at the dense size.
   is for an app's own row, `SearchHits` the list of results.
 - `ActionRow(canFail = false)` keeps no line for an error, as a `Knob` does.
 - The reference offers the 11 percents; goldens and tests run at 75, 100 and 125.
+- An icon blooms under a finger where it inverted: a square of its ink grows from the touch, deepens
+  on a hold and shrinks the icon. `IconButton` and the back arrow; rows and buttons of text still
+  invert. A tap on either vibrates as a keyboard's key, by the system's setting.
+- `KeyButton`: a key with a tap, a hold (its own action, or its name in a toast), a repeat, a `KeyTone`
+  and a `KeyState`; it reports `Tracked.HELD`. `Keys(named, repeat)` around a group draws the names
+  in the cells and times the repeat.
+- A held primary `IconButton` keeps its box. A `Tag` without a tint or a `reserve` starts at the edge.
+  The lines of a wrapped `Label` no longer touch.
 
 ## 0.7.1 - 2026-12-23
 

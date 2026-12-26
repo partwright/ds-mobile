@@ -23,7 +23,8 @@ web half's philosophy](../../ds-web/docs/philosophy.md).
   its own line, and the next row's hairline under that; the height a short row lacks goes to its
   line. The fold is the group's direct child: a wrapper that drops the minimum height leaves its line
   short.
-- **A row is 41.5, 51 or 59 dp** in mono with a line under its name, a target without one. A `Tag` there takes
+- **A row with a line under its name is 39, 51.5 or 65 dp** in mono at 75, 100 and 125 %, one without is
+  a target. A `Tag` there takes
   the height of plain words, so a note that turns into a warning moves nothing; a note that comes and
   goes does, so give the row one always.
 - **One `Folds` a screen**: the row that opens shuts the other, and its controls leave the
@@ -47,5 +48,5 @@ web half's philosophy](../../ds-web/docs/philosophy.md).
 - **Four named squares wrap on a narrow phone**, so `Screen`'s secondary actions are a `FlowRow`,
   not a `Row` that squeezes.
 - **A bar's buttons are bare**: in a `TopBar` a button, icon or text, is the same square with no
-  edge or fill at rest, and no word under an icon; the press still inverts the whole square. A
+  edge or fill at rest, and no word under an icon; the press still fills the whole square. A
   button an app draws in its own bar gets none of this.

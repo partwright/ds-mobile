@@ -18,13 +18,15 @@ subagents write the code, one branch each. After a compaction, read this page ag
   `button` are `Dp`. An app multiplies its own layout constants by 1.25 and stores the percent.
   Guard's `GuardStore.kt` stores the old enum's name and `AppearanceScreen.kt` labels it: step 2
   rewrites both; `KeyboardsTab.kt` in `:app` names `DsDensity.DENSE`.
-- Press: built, its branch is taking in density. The bloom's ground is 1.11 to 1.32:1 pressed, so it
+- Press: merged. The bloom's ground is 1.11 to 1.32:1 pressed, so it
   fails 3:1 as feared; `ColourTest` asks a bloom for a change of colour and shape instead.
   `Progress(null)` replaces `Spinner`, but fills the width: three uses beside text
   (`ModelCatalogue`, `CommandsScreen`, `SessionStatus`) need a line or a `weight` in step 4.
   For step 5: coderote passes `ViewConfiguration`'s repeat times into `Keys(repeat = KeyRepeat(..))`;
   keys that type text share one event; the blue MOVE tone needs a role in the web half, in mono it
-  looks plain; Tab on a hardware keyboard reaches keys now and must not take the terminal's focus.
+  looks plain; Tab on a hardware keyboard reaches keys now and must not take the terminal's focus;
+  a name over 8 letters is dropped from a 48 dp key, and a key with a hold of its own then says it
+  nowhere, so such keys need shorter names.
 - Step 1, three branches of this repository, worktrees in the lab's `.cache/ds-mobile/worktrees/`:
   `density` (also the web half's emitter, tag 1.15.0), `row` (list row, `canFail`, raise and results
   list), `press` (bloom, key button, name switch, `Spinner`, the `IconButton`, `Tag` and `Label`
