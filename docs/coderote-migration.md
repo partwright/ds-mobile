@@ -23,8 +23,7 @@ subagents write the code, one branch each. After a compaction, read this page ag
   `Progress(null)` replaces `Spinner`, but fills the width: three uses beside text
   (`ModelCatalogue`, `CommandsScreen`, `SessionStatus`) need a line or a `weight` in step 4.
   For step 5: coderote passes `ViewConfiguration`'s repeat times into `Keys(repeat = KeyRepeat(..))`;
-  keys that type text share one event; the blue MOVE tone needs a role in the web half, in mono it
-  looks plain; Tab on a hardware keyboard reaches keys now and must not take the terminal's focus;
+  keys that type text share one event; Tab on a hardware keyboard reaches keys now and must not take the terminal's focus;
   a name over 8 letters is dropped from a 48 dp key, and a key with a hold of its own then says it
   nowhere, so such keys need shorter names.
 - **Step 1 done**: v0.8.0 tagged locally, gate green, nothing pushed. The list row is `LinkRow` (opens
@@ -119,6 +118,8 @@ layout, not a swap of widgets.
    included"): the strip above the keyboard, the action keyboard as a surface others draw into, the
    floating window dragged about the screen, and the widget that swaps what stands in their places,
    for the settings. Each draws the consumer's content and reports positions.
+   Coderote draws its keys in them with the library's `KeyButton`, giving it what is its own by
+   parameters, the blue of the MOVE keys included.
 6. **`Spinner`**: nothing, `Progress` without a fraction replaces it.
 
 **Stays in coderote**: the keys, their actions, order and drawables, the layouts and how they are
