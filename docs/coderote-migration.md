@@ -18,6 +18,13 @@ subagents write the code, one branch each. After a compaction, read this page ag
   `button` are `Dp`. An app multiplies its own layout constants by 1.25 and stores the percent.
   Guard's `GuardStore.kt` stores the old enum's name and `AppearanceScreen.kt` labels it: step 2
   rewrites both; `KeyboardsTab.kt` in `:app` names `DsDensity.DENSE`.
+- Press: built, its branch is taking in density. The bloom's ground is 1.11 to 1.32:1 pressed, so it
+  fails 3:1 as feared; `ColourTest` asks a bloom for a change of colour and shape instead.
+  `Progress(null)` replaces `Spinner`, but fills the width: three uses beside text
+  (`ModelCatalogue`, `CommandsScreen`, `SessionStatus`) need a line or a `weight` in step 4.
+  For step 5: coderote passes `ViewConfiguration`'s repeat times into `Keys(repeat = KeyRepeat(..))`;
+  keys that type text share one event; the blue MOVE tone needs a role in the web half, in mono it
+  looks plain; Tab on a hardware keyboard reaches keys now and must not take the terminal's focus.
 - Step 1, three branches of this repository, worktrees in the lab's `.cache/ds-mobile/worktrees/`:
   `density` (also the web half's emitter, tag 1.15.0), `row` (list row, `canFail`, raise and results
   list), `press` (bloom, key button, name switch, `Spinner`, the `IconButton`, `Tag` and `Label`
@@ -94,7 +101,7 @@ layout, not a swap of widgets.
    stored. A key is a library type: an id, a name, a tone, whether it repeats, what a hold
    opens. **The consumer passes the drawable of each action key** and what a tap does; the library
    ships no key icons, as `IconButton` ships none. A text key draws its own text.
-6. **`Spinner`**, if `Progress` without a fraction does not replace it.
+6. **`Spinner`**: nothing, `Progress` without a fraction replaces it.
 
 **Stays in coderote**: the list of its actions (`KeyAction`: ids, names, drawables) and what each
 sends to the terminal, the contents of the commands and phrases menus, dictation behind its key, the
@@ -108,7 +115,7 @@ use: haptics and timeouts go through Compose's own, the toast through the librar
 ## Decisions
 
 1. **Press: the recommendation taken**, the owner may still turn it. The bloom for icon buttons and keys, inversion for rows and text buttons.
-   [philosophy.md](../../ds-web/docs/philosophy.md) says so now. The bloom is 10 % ink and may fail the contrast `ColourTest` asks of a press.
+   [philosophy.md](../../ds-web/docs/philosophy.md) says so now.
 2. **Density becomes a percent: decided.** One number from 75 to 125 % of normal, replacing the
    three steps, coderote's `uiTextPercent` and Guard's choice. Recommended step: 5, 11 values. One
    factor multiplies text, spacing and targets, as Electron's zoom does; no table per percent, whose
