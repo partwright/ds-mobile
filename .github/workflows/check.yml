@@ -1,8 +1,13 @@
-# The gate on a fresh Linux runner, where the goldens are drawn, for any ref; started by hand.
+# The gate on a fresh Linux runner, where the goldens are drawn: on main when more than docs move,
+# and for any ref by hand. Main's runs also save the Gradle cache a tag's release restores: a tag
+# sees main's caches and its own, never another tag's.
 # A pushed tag is gated and released by release.yml (docs/releasing.md); this publishes nothing.
 name: check
 
 on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
     inputs:
       ref:
@@ -13,6 +18,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to main replaces the run before it; a run by hand stands alone.
+concurrency:
+  group: check-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -20,7 +30,7 @@ jobs:
       # The lab's layout, so the vendor scripts find this checkout up the tree in live mode.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.ref }}
           path: projects/design-system/ds-mobile
           # The goldens the gate compares against.
           lfs: true

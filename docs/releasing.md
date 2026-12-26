@@ -11,10 +11,11 @@ goldens are drawn: it checks out the tag with its LFS goldens, runs
 the tag lacks, then the gate with the web half cloned from GitHub at its pin, the copy, the tarball,
 `SHA256SUMS`) and runs `gh release create` with the CHANGELOG section as the notes.
 `publish.sh --dry-run` runs the same script in a worktree at the tag, so a preview and the release
-cannot drift. Unlike local-llm and sysroot, built on the Mac on purpose, this build takes about a
-minute with no cold-cache cost worth keeping it here. [`check.yml`](../.github/workflows/check.yml)
-gates any ref by hand, with the same toolchain
-([`actions/toolchain`](../.github/actions/toolchain/action.yml)).
+cannot drift. [`check.yml`](../.github/workflows/check.yml) runs the same
+gate, with the same toolchain ([`actions/toolchain`](../.github/actions/toolchain/action.yml)), on
+every push to `main` that touches more than docs, and on any ref by hand. Its runs on `main` save the
+Gradle cache: a tag restores `main`'s caches and never another tag's, so without them every release
+would build cold. A task whose inputs `main` already ran green comes back from that cache.
 
 ## One history
 
