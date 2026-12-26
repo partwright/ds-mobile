@@ -66,9 +66,13 @@ both halves: [the group's CLAUDE.md](../CLAUDE.md).
   the lab's privacy scan reads only the lab's own files, so `scripts/privacy-history.sh` runs its
   tiers over this history before every release. A bundled face or icon is named in `NOTICE` with its
   licence.
-- **Releases** are built by CI: `scripts/publish.sh` pushes the tag, and `release.yml` gates and
-  releases it with `scripts/release.sh` ([docs/releasing.md](docs/releasing.md)). `main` tracks
-  GitHub's `main`: every commit goes public with the next push.
+- **`main` and a release are separate pushes.** `main` goes to GitHub at any time and releases
+  nothing: `check.yml` gates it and saves the Gradle cache. A tag is the release:
+  `scripts/publish.sh` pushes it, and `release.yml` gates and builds it from that cache
+  ([docs/releasing.md](docs/releasing.md)). Push `main` first: `publish.sh` sends an unpushed `main`
+  along with the tag, and the gate then runs twice.
+- **Every commit on `main` goes public** with the next push: run `scripts/privacy-history.sh` and
+  read its result before pushing.
 - Commits: `ds-mobile: <imperative>`, explicit paths; push only when the owner asks.
 
 ## Docs
