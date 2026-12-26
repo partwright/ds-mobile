@@ -65,11 +65,13 @@ private fun EvenRows(rows: @Composable () -> Unit) {
         // A fold's open part is no part of the height the rows share, and the height it lacks goes to its line.
         val heights = own.mapIndexed { i, row -> row.height - ((measurables[i].parentData as? FoldPlan)?.under ?: 0) }
         val most = heights.maxOrNull() ?: 0
-        val even = own.mapIndexed { i, row -> if (heights[i] == most) row else measurables[i].measure(loose.copy(minHeight = most + row.height - heights[i])) }
+        val even = own.mapIndexed { i, row -> if (heights[i] == most) row else measurables[i].measure(loose.copy(minHeight = (most + row.height - heights[i]).coerceAtMost(loose.maxHeight))) }
         val line = hairline.roundToPx()
         val tops = even.runningFold(0) { y, row -> y + row.height + line }
-        feet = tops.drop(1).map { it - line }
-        layout(if (constraints.hasBoundedWidth) constraints.maxWidth else even.maxOfOrNull { it.width } ?: 0, feet.lastOrNull() ?: 0) {
+        val bottoms = tops.drop(1).map { it - line }
+        layout(if (constraints.hasBoundedWidth) constraints.maxWidth else even.maxOfOrNull { it.width } ?: 0, bottoms.lastOrNull() ?: 0) {
+            // Here and not above: an intrinsic measure would write its own heights, and the two would redo each other without end.
+            feet = bottoms
             even.forEachIndexed { i, row -> row.placeRelative(0, tops[i]) }
         }
     }
