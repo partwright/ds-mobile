@@ -40,7 +40,9 @@ subagents write the code, one branch each. After a compaction, read this page ag
   After both merge into `ds-theme`: delete the four old files, turn the lint on, one gate. All of it
   goes into coderote's main once the owner says.
 - For step 5: keys keep their stored dp inside `ScreenSized`, so the library's keyboard must take the
-  screen's dp rather than the density's.
+  screen's dp rather than the density's. The owner's idea, in work on
+  this repository's main: the library itself declares what does not zoom (the app's `ScreenSized` moves
+  in), a keyboard says it of itself, and the app overrides nothing. Coderote swaps to it after step 4.
 - For every brief: Gradle in the foreground, only the test class in hand until one full gate at the
   end, `jstack` on anything past five minutes. The owner reviews the look once, at the end.
 - Step 5: not started. Another session works on coderote's terminal (branch
