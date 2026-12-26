@@ -146,13 +146,13 @@ Each answer goes into the web half's `docs/philosophy.md` as a rule of the style
 - ✅ ↔️ Four `IconButton`s across cut "Restore" at ROOMY on 320 dp; the specimen claims every density.
 
 26.12.16 · impact: low · effort: 15m
-- 📏 A wrapped `Label` sets its lines at 1 em, so capitals nearly touch; loosen only between lines.
+- ✅ 📏 A wrapped `Label` sets its lines at 1 em, so capitals nearly touch; loosen only between lines.
 
 26.12.16 · impact: low · effort: 15m
-- 🏷️ A `Tag` without a tint keeps the tinted one's padding and stands off the left edge.
+- ✅ 🏷️ A `Tag` without a tint keeps the tinted one's padding and stands off the left edge.
 
 26.12.16 · impact: med · effort: 1h
 - ✅ 🔬 Micro text is 10.08 sp at DENSE: raise the web half's token, or bound it here.
 
 26.12.16 · impact: low · effort: 15m
-- 🔘 A held PRIMARY `IconButton` still loses its box, as `Button` did before 0.3.1.
+- ✅ 🔘 A held PRIMARY `IconButton` still loses its box, as `Button` did before 0.3.1.
