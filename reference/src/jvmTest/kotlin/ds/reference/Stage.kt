@@ -30,7 +30,7 @@ const val STAGE = "stage"
 /** The ends of the range and its middle: what holds at these holds between. */
 val DENSITIES = listOf(75, 100, 125).map(::DsDensity)
 
-/** Past every state change's tween, in ms; no longer, since each frame of it is drawn. */
+/** Past every state change's tween, in ms. */
 const val SETTLE_MS = 300L
 
 /** Past a long press and its tween, in ms: also the wait that proves none came. */
@@ -56,8 +56,16 @@ fun stage(
             }
         }
     }
-    mainClock.advanceTimeBy(SETTLE_MS)
+    settle()
     test()
+}
+
+/** Every tween at its end: one frame starts it, the next lands past it, and none between is drawn. */
+@OptIn(ExperimentalTestApi::class)
+fun DesktopComposeUiTest.settle() {
+    mainClock.advanceTimeByFrame()
+    mainClock.advanceTimeBy(SETTLE_MS, ignoreFrameDuration = true)
+    mainClock.advanceTimeByFrame()
 }
 
 val Look.palette: PaletteTokens get() = theme.schemes.first { it.name == scheme }.palette

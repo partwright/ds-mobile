@@ -230,7 +230,8 @@ class JumpsTest {
             case.tap.forEachIndexed { i, tag ->
                 val was = said()
                 if (tag == null) step++ else tap(tag)
-                mainClock.advanceTimeBy(if (tag == "backup-run") RUN_MS else SETTLE_MS)
+                if (tag == "backup-run") mainClock.advanceTimeBy(RUN_MS)
+                settle()
                 val where = "${case.name}, ${look.label}, $density, state ${i + 1}"
                 assertNotEquals(was, said(), "$where: the state did not change")
                 val after = boxes()

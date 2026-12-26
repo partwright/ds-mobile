@@ -154,7 +154,6 @@ class FloatsTest {
         assertTrue(!shows(TEXT), "still there")
     }
 
-    private fun DesktopComposeUiTest.settle() = mainClock.advanceTimeBy(SETTLE_MS)
 
     private fun DesktopComposeUiTest.shows(text: String): Boolean = onAllNodes(
         SemanticsMatcher("says $text") { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text } },
