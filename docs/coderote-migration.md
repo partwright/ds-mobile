@@ -36,7 +36,7 @@ subagents write the code, one branch each. After a compaction, read this page ag
   in `DsWindow`. The app's JetBrains Mono stays for them: the library's cut lacks arrows and box lines.
 - **Step 4's screens done** and merged into `coderote/ds-theme`, gate green, none seen on a screen. Model
   server has one Save, the key included; the bug that lost every server's key with one is fixed there.
-- **Left on that branch, one change after 0.10.0**: the swap list at the end of the lab's
+- **In work, the last change, on that branch** (coderote's main merged in): the swap list at the end of the lab's
   `.cache/coderote/research/step4-brief.md`; the header's `Tag` and `HealthIcon` onto the library;
   `StoredField`, `StoredTextarea` and `SavedField` dropped for the library's guard; the keys drawn with
   `KeyButton` in the four containers; `Controls.kt`, `TopBar.kt`, `Tag.kt`, `IconKey.kt` deleted, their
@@ -47,8 +47,8 @@ subagents write the code, one branch each. After a compaction, read this page ag
 - **v0.9.0 tagged locally**, gate green: `Unscaled { }` and `Scaled { }`, the owner's idea. The library
   says what does not zoom, `Keys` says it of itself. Coderote swaps after step 4, by the list at the
   end of the step 4 brief.
-- **Step 5, the library's half, in work** on this repository's main, tag 0.10.0 to come: the four
-  containers only.
+- **v0.10.0 tagged locally**, gate green: `KeyStrip`, `KeyPanel`, `FloatingWindow`, `Swap`, and by
+  parameters what coderote's keys and screens lacked. Coderote passes `narrowest = 33.dp` to the strip.
 - For every brief: Gradle in the foreground, only the test class in hand until one full gate at the
   end, `jstack` on anything past five minutes. The owner reviews the look once, at the end.
 - Another session works on coderote's terminal (branch
