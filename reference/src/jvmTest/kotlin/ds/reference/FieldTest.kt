@@ -21,16 +21,23 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import ds.theme.Ds
 import ds.theme.DsDensity
 import ds.widgets.Back
@@ -43,11 +50,11 @@ import ds.widgets.Screen
 import ds.widgets.Select
 import ds.widgets.Stepper
 import ds.widgets.Textarea
-import kotlinx.coroutines.awaitCancellation
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.awaitCancellation
 
 /** A field's error, its keyboard, and what it shows of a value too long for it. */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
@@ -145,6 +152,65 @@ class FieldTest {
             mainClock.advanceTimeBy(SETTLE_MS)
             val note = onNodeWithText(LONG_NOTE).fetchSemanticsNode()
             assertEquals(note.size.height.toFloat(), note.boundsInRoot.height, 1f, "${note.boundsInRoot}")
+        }
+    }
+
+    private fun DesktopComposeUiTest.typed() = onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("typed")))
+
+    /** A store that writes what is typed and answers later: the field shows the finger's text, not the lag. */
+    @Test
+    fun aLateAnswerLeavesWhatIsTypedAndTheCursor() {
+        val fields = listOf<@Composable (String, (String) -> Unit) -> Unit>(
+            { value, set -> Field(value, set, "field", Modifier.testTag("typed")) },
+            { value, set -> Textarea(value, set, "field", Modifier.testTag("typed")) },
+        )
+        fields.forEach { field ->
+            var stored by mutableStateOf("bd")
+            val sent = mutableListOf<String>()
+            stage(content = { Column { field(stored) { sent += it }; Field("", {}, "other", Modifier.testTag("other")) } }) {
+                val typed = typed()
+                fun shows(text: String, at: Int? = null) {
+                    settle()
+                    assertEquals(text, typed.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+                    if (at != null) assertEquals(TextRange(at), typed.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+                }
+                typed.performClick()
+                settle()
+                typed.performTextInputSelection(TextRange(1))
+                settle()
+                typed.performTextInput("c")
+                typed.performTextInput("x")
+                shows("bcxd", 3)
+                assertEquals(listOf("bcd", "bcxd"), sent)
+                stored = sent[0]
+                shows("bcxd", 3)
+                typed.performTextInput("y")
+                stored = sent[1]
+                shows("bcxyd", 4)
+                stored = sent[2]
+                shows("bcxyd", 4)
+                // Answered in full, any other value is the app's own: an Add button empties its field.
+                stored = ""
+                shows("")
+                typed.performTextInput("z")
+                shows("z")
+                // Refused or lost: once left, the field shows what is there.
+                onNodeWithTag("other").performClick()
+                shows("")
+                stored = "from outside"
+                shows("from outside")
+            }
+        }
+    }
+
+    /** An app that keeps another text than was typed. */
+    @Test
+    fun aValueMadeOfTheTypedTextShowsAtOnce() {
+        var stored by mutableStateOf("")
+        stage(content = { Field(stored, { stored = it.trim().lowercase() }, "field", Modifier.testTag("typed")) }) {
+            typed().performTextInput(" AB")
+            settle()
+            typed().assertTextEquals("ab")
         }
     }
 

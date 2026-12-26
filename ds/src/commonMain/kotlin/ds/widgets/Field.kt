@@ -28,9 +28,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -69,6 +72,10 @@ import org.jetbrains.compose.resources.stringResource
  * for it, the Knob's when there is one around: longer than a line, it pushes, so cut it short or put
  * the rest behind a [Hint]. [event] reports an edit once, when the field is left, and nothing of
  * the text.
+ *
+ * [value] may come from a store that answers late: what is typed stays, cursor and all, while the
+ * answers to it arrive. Any other value shows at once, one the app made of the typed text too, and a
+ * field that is left shows the value whatever was typed.
  */
 @Composable
 fun Field(
@@ -108,15 +115,16 @@ fun Field(
 ) {
     val ink = Ds.palette
     val touches = remember { MutableInteractionSource() }
+    val typed = rememberTyped(value)
     val edit = rememberEdit(event)
     val failure = failure(error)
     val note = remember { Spot() }
     val shown = if (secret) PasswordVisualTransformation() else VisualTransformation.None
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) {
         BasicTextField(
-            value,
-            { edit.begin(); onChange(it) },
-            Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) edit.end() }.says(failure).showsNote(touches, failure, note),
+            typed.text,
+            { edit.begin(); typed.type(it); onChange(it) },
+            Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) { edit.end(); typed.leave() } }.says(failure).showsNote(touches, failure, note),
             textStyle = Ds.type.value,
             singleLine = true,
             interactionSource = touches,
@@ -131,9 +139,9 @@ fun Field(
         ) { text ->
             val typing by touches.collectIsFocusedAsState()
             Framed(typing, failure != null, Alignment.CenterStart) {
-                if (value.isEmpty()) Line(placeholder, ink.muted)
+                if (typed.text.isEmpty()) Line(placeholder, ink.muted)
                 // The text field scrolls a long value and cannot cut it: left alone, its place is taken by one that can.
-                if (!typing && value.isNotEmpty()) Line(shown.filter(AnnotatedString(value)).text.text, ink.text, Modifier.clearAndSetSemantics {})
+                if (!typing && typed.text.isNotEmpty()) Line(shown.filter(AnnotatedString(typed.text)).text.text, ink.text, Modifier.clearAndSetSemantics {})
                 Box(Modifier.alpha(if (typing) 1f else 0f), propagateMinConstraints = true) { text() }
             }
         }
@@ -171,6 +179,38 @@ private fun Modifier.showsNote(touches: InteractionSource, failure: String?, not
     }
     return marks(field).bringIntoViewRequester(view)
 }
+
+/**
+ * A field's text against the app's value, which may lag behind it: [unanswered] is what was typed since
+ * the value last caught up, and a value among it is an answer on its way, not a change.
+ */
+@Stable
+private class Typed(private var value: String) {
+    var text by mutableStateOf(value)
+        private set
+    private var unanswered by mutableStateOf(emptyList<String>())
+
+    fun type(now: String) {
+        text = now
+        unanswered = unanswered + now
+    }
+
+    fun hear(now: String) {
+        if (now == value) return
+        value = now
+        val answered = unanswered.indexOf(now)
+        unanswered = if (answered < 0) emptyList() else unanswered.drop(answered + 1)
+        if (answered < 0) text = now
+    }
+
+    fun leave() {
+        unanswered = emptyList()
+        text = value
+    }
+}
+
+@Composable
+private fun rememberTyped(value: String): Typed = remember { Typed(value) }.apply { hear(value) }
 
 /** A field's edit from the first change to the field being left, reported as it ends. */
 private class Edit(private val report: () -> Unit) {
@@ -212,26 +252,27 @@ private fun Framed(typing: Boolean, failed: Boolean, align: Alignment, text: @Co
 
 /**
  * The web's Textarea: many lines inside a hairline box, in the small type, so a table or template
- * reads whole; [placeholder], [error] and [event] as the Field's.
+ * reads whole; [value], [placeholder], [error] and [event] as the Field's.
  */
 @Composable
 fun Textarea(value: String, onChange: (String) -> Unit, event: String, modifier: Modifier = Modifier, error: String? = null, placeholder: String = "") {
     val touches = remember { MutableInteractionSource() }
+    val typed = rememberTyped(value)
     val edit = rememberEdit(event)
     val failure = failure(error)
     val note = remember { Spot() }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) {
         BasicTextField(
-            value,
-            { edit.begin(); onChange(it) },
-            Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) edit.end() }.says(failure).showsNote(touches, failure, note),
+            typed.text,
+            { edit.begin(); typed.type(it); onChange(it) },
+            Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) { edit.end(); typed.leave() } }.says(failure).showsNote(touches, failure, note),
             textStyle = Ds.type.micro.copy(color = Ds.palette.text),
             interactionSource = touches,
             cursorBrush = SolidColor(Ds.palette.text),
         ) { text ->
             val typing by touches.collectIsFocusedAsState()
             Framed(typing, failure != null, Alignment.TopStart) {
-                if (value.isEmpty()) BasicText(placeholder, style = Ds.type.micro)
+                if (typed.text.isEmpty()) BasicText(placeholder, style = Ds.type.micro)
                 text()
             }
         }
