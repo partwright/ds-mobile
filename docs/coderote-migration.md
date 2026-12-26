@@ -34,10 +34,14 @@ subagents write the code, one branch each. After a compaction, read this page ag
 - **Step 3 done**, gate green, `coderote/ds-theme` at `298498ee`: density default 90. The terminal, the
   drawers and the question cards sit in `ScreenSized`, the screen's own dp; a library widget there goes
   in `DsWindow`. The app's JetBrains Mono stays for them: the library's cut lacks arrows and box lines.
-- **Step 4 in work**: branches `coderote/ds-settings` and `coderote/ds-models` off that commit, worktrees
-  in the lab's `.cache/coderote/worktrees/`, the brief in its `.cache/coderote/research/step4-brief.md`.
-  After both merge into `ds-theme`: delete the four old files, turn the lint on, one gate. All of it
-  goes into coderote's main once the owner says.
+- **Step 4's screens done** and merged into `coderote/ds-theme`, gate green, none seen on a screen. Model
+  server has one Save, the key included; the bug that lost every server's key with one is fixed there.
+- **Left on that branch, one change after 0.10.0**: the swap list at the end of the lab's
+  `.cache/coderote/research/step4-brief.md`; the header's `Tag` and `HealthIcon` onto the library;
+  `StoredField`, `StoredTextarea` and `SavedField` dropped for the library's guard; the keys drawn with
+  `KeyButton` in the four containers; `Controls.kt`, `TopBar.kt`, `Tag.kt`, `IconKey.kt` deleted, their
+  still used parts (`Note`, `Section`, `phaseColor`) moved out; `ink.partwright:lint` on for `:app`.
+  Then main, once the owner has looked.
 - For step 5: keys keep their stored dp inside `ScreenSized`, so the library's keyboard must take the
   screen's dp rather than the density's.
 - **v0.9.0 tagged locally**, gate green: `Unscaled { }` and `Scaled { }`, the owner's idea. The library
