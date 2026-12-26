@@ -1,8 +1,11 @@
 package ds.reference
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,7 +17,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import ds.theme.Ds
 import ds.widgets.ActionRow
 import ds.widgets.Back
@@ -25,6 +32,10 @@ import ds.widgets.CheckRow
 import ds.widgets.Group
 import ds.widgets.Hint
 import ds.widgets.IconButton
+import ds.widgets.KeyButton
+import ds.widgets.KeyState
+import ds.widgets.KeyTone
+import ds.widgets.Keys
 import ds.widgets.Knob
 import ds.widgets.Label
 import ds.widgets.Progress
@@ -46,6 +57,36 @@ import kotlinx.coroutines.delay
 // How long a played state holds before the next, in ms: long enough to see it.
 private const val BEAT = 700L
 private const val STEPS = 10
+
+private val KEY = 44.dp
+private val KEY_TALL = 60.dp
+private val KEY_WIDE = 52.dp
+private val PLATE = 40.dp
+
+/** A key as an app draws one: its icon at half the cell. */
+@Composable
+internal fun SampleKey(
+    name: String,
+    tone: KeyTone = KeyTone.PLAIN,
+    state: KeyState = KeyState.REST,
+    raised: Boolean = true,
+    repeats: Boolean = false,
+    modifier: Modifier = Modifier,
+    onHold: (() -> Unit)? = null,
+) = KeyButton(name, "key", modifier.size(KEY_WIDE), tone, state, raised, repeats, onHold = onHold, onTap = {}) { ink ->
+    Symbol(
+        when (tone) {
+            KeyTone.PLAIN -> Icons.log
+            KeyTone.CONFIRM -> Icons.enter
+            KeyTone.CANCEL -> Icons.cross
+            KeyTone.MOVE -> Icons.left
+        },
+        ink,
+    )
+}
+
+@Composable
+private fun Symbol(icon: ImageVector, ink: Color) = Image(icon, contentDescription = null, Modifier.fillMaxSize(0.5f), colorFilter = ColorFilter.tint(ink))
 
 /** Every public widget of `:ds`, by group. */
 val SPECIMENS: List<Specimen> = listOf(
@@ -283,6 +324,32 @@ val SPECIMENS: List<Specimen> = listOf(
                 reserve = listOf("Delete", "Undo"),
             ) { gone = !gone }
             Button("Back up now", "iconbutton_beside") {}
+        }
+    },
+    Specimen("KeyButton", Section.ACTIONS) {
+        Side { KeyTone.entries.forEach { SampleKey(it.name.lowercase(), it) } }
+        Side {
+            KeyState.entries.forEach { SampleKey(it.name.lowercase(), state = it) }
+            SampleKey("Bare", raised = false)
+            SampleKey("Repeats", repeats = true)
+            SampleKey("Held", onHold = {})
+        }
+        // Narrowed cells whose fill keeps to one square.
+        Row(Modifier.padding(horizontal = Ds.space.space2)) {
+            repeat(3) { KeyButton("Plate", "keybutton_plate", Modifier.size(KEY, KEY_TALL), plate = PLATE, onTap = {}) { Symbol(Icons.log, it) } }
+        }
+    },
+    Specimen("Keys", Section.ACTIONS) {
+        listOf(false, true).forEach { named ->
+            Keys(named) {
+                Side {
+                    SampleKey("Enter", KeyTone.CONFIRM)
+                    SampleKey("Esc", KeyTone.CANCEL)
+                    SampleKey("Left", KeyTone.MOVE)
+                    SampleKey("Новая запись", state = KeyState.ACTIVE)
+                    KeyButton("Phrase", "keys_phrase", Modifier.size(KEY_WIDE), onTap = {}) { BasicText("^C", style = Ds.type.value.copy(color = it)) }
+                }
+            }
         }
     },
     Specimen("Settled", Section.ACTIONS) {

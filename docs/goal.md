@@ -77,9 +77,14 @@ skill holds the build rules; what this half takes from it:
   window with the system's density, and `DsWindow` puts the theme's back; a `DsTheme` inside another
   starts from the screen, not from the outer factor; a fling slows sooner, its friction being per
   dp.
-- **The press is one indication**, also from `DsTheme`: sheet and ink trade places by luma, hue
-  dropped. A colour matrix, not a blend mode: `Difference` needs Android 10, and turns red words
-  cyan.
+- **The press of a row and a button of text is one indication**, also from `DsTheme`: sheet and ink
+  trade places by luma, hue dropped. A colour matrix, not a blend mode: `Difference` needs Android 10,
+  and turns red words cyan.
+- **An icon and a key bloom instead** (`PressBloom`, its timings tuned by finger). 10 % ink moves the
+  ground by 1.1 to 1.3:1, under the 3:1 an inversion has, so `ColourTest` asks what a bloom does
+  give: the whole ground two just noticeable steps away, a hold one more step and a smaller face.
+- **A key reads its gestures itself** (`KeyPress.kt`), not through `clickable`, which knows no repeat
+  and no hold that is a name; so focus, Enter and the roles are done there too.
 - A theme's `[font]` names CSS stacks; the emitter picks the first face in each stack that the
   library bundles as Compose resources from the web half's `src/fonts/` (JetBrains Mono, Inter) and
   fails when none is bundled.
@@ -100,6 +105,8 @@ knob; `Button` its `Tag` that acts, in the same roles: `primary`, none and `dang
 Mobile only, for now:
 
 - `IconButton`: an icon over its word saves the width a phone lacks and a page has.
+- `KeyButton`, `Keys`: a key of an app's own keyboard and the group that shares its names and repeat;
+  a page has the real one.
 - `Settled`, `ActionRow`: what a button turns into, and the row around it; they follow `Button`.
 - `Group`: the web's is a fieldset inside `Knobs`, its form built from data; its own `Group` is a
   part of the reference page and another thing. Compose has no form to hang the rows on.

@@ -32,5 +32,5 @@ web half's philosophy](../../ds-web/docs/philosophy.md).
 - **Four named squares wrap on a narrow phone**, so `Screen`'s secondary actions are a `FlowRow`,
   not a `Row` that squeezes.
 - **A bar's buttons are bare**: in a `TopBar` a button, icon or text, is the same square with no
-  edge or fill at rest, and no word under an icon; the press still inverts the whole square. A
+  edge or fill at rest, and no word under an icon; the press still fills the whole square. A
   button an app draws in its own bar gets none of this.

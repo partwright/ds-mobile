@@ -15,6 +15,9 @@ object Tracked {
     /** Button, IconButton: "false" is a tap on a button that is off, answered with why. */
     const val ENABLED = "enabled"
 
+    /** KeyButton: whether a hold fired it, by its own action or by the first of its repeats. */
+    const val HELD = "held"
+
     /** CheckRow: the state the tap asks for. */
     const val CHECKED = "checked"
 

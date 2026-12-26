@@ -3,6 +3,7 @@ package ds.reference
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +45,7 @@ import ds.widgets.Field
 import ds.widgets.Grip
 import ds.widgets.Hint
 import ds.widgets.IconButton
+import ds.widgets.KeyButton
 import ds.widgets.Knob
 import ds.widgets.Reorder
 import ds.widgets.Screen
@@ -102,6 +104,37 @@ class TrackTest {
         says { tap("busy") }
         says("share" to mapOf(Tracked.ENABLED to "true"), CALLBACK) { tap("icon") }
         says("share" to mapOf(Tracked.ENABLED to "false")) { tap("icon-off") }
+    }
+
+    /** Once a press: a held key that repeats is one action, and the name in a toast is none. */
+    @Test
+    fun aKeyReportsAPressAndWhetherItWasHeld() = staged({
+        Column {
+            KeyButton("Enter", "enter", Modifier.size(KEY_DP.dp).testTag("tap"), onTap = { ran() }) {}
+            KeyButton("Slash", "slash", Modifier.size(KEY_DP.dp).testTag("menu"), onHold = { ran() }, onTap = { ran() }) {}
+            KeyButton("Left", "left", Modifier.size(KEY_DP.dp).testTag("repeat"), repeats = true, onTap = { ran() }) {}
+            KeyButton("Picture", "picture", Modifier.size(KEY_DP.dp).testTag("picture"), onTap = null) {}
+        }
+    }) {
+        fun hold(tag: String) {
+            onNodeWithTag(tag).performTouchInput { down(center) }
+            mainClock.advanceTimeBy(HOLD_MS)
+            onNodeWithTag(tag).performTouchInput { up() }
+        }
+        val tapped = mapOf(Tracked.HELD to "false")
+        val held = mapOf(Tracked.HELD to "true")
+        says("enter" to tapped, CALLBACK) { tap("tap") }
+        says { hold("tap") }
+        // The name it said floats over the next key until it is read.
+        mainClock.advanceTimeBy(SETTLE_MS)
+        says("slash" to tapped, CALLBACK) { tap("menu") }
+        says("slash" to held, CALLBACK) { hold("menu") }
+        says("left" to tapped, CALLBACK) { tap("repeat") }
+        says { tap("picture") }
+        log.clear()
+        hold("repeat")
+        assertEquals<Any>("left" to held, log.first())
+        assertTrue(log.size > 2 && log.drop(1).all { it == CALLBACK }, "$log")
     }
 
     @Test
@@ -264,12 +297,13 @@ class TrackTest {
                 Button(MARKER, "button", Modifier.testTag("button")) {}
                 Button(MARKER, "button", Modifier.testTag("off"), enabled = false, whyDisabled = MARKER) {}
                 IconButton(Icons.share, MARKER, "icon", Modifier.testTag("icon"), MARKER) {}
+                KeyButton(MARKER, "key", Modifier.size(KEY_DP.dp).testTag("key"), onTap = {}) {}
                 Hint(MARKER, "hint", Modifier.testTag("hint"), MARKER)
                 TopBar(MARKER, Back("back") {}, Modifier.testTag("bar"), "leave")
             }
         }) {
             listOf("name", "secret", "notes").forEach { type(it, MARKER) }
-            listOf("cell-1", "dropdown", "option-1", "tab-1", "check", "button", "off", "icon").forEach {
+            listOf("cell-1", "dropdown", "option-1", "tab-1", "check", "button", "off", "icon", "key").forEach {
                 tap(it)
                 mainClock.advanceTimeBy(SETTLE_MS)
             }
@@ -281,7 +315,7 @@ class TrackTest {
             mainClock.advanceTimeBy(SETTLE_MS)
         }
         val said = log.map { (it as Pair<*, *>).first }.toSet()
-        assertEquals(setOf<Any?>("name", "secret", "notes", "cells", "dropdown", "tabs", "check", "button", "icon", "back", "hint", "hinted" + Tracked.HINT), said)
+        assertEquals(setOf<Any?>("name", "secret", "notes", "cells", "dropdown", "tabs", "check", "button", "icon", "key", "back", "hint", "hinted" + Tracked.HINT), said)
         assertTrue(log.none { MARKER in it.toString() }, "$log")
     }
 
@@ -290,6 +324,10 @@ class TrackTest {
         const val HINT = "What it means"
         const val MARKER = "Margaret"
         const val MANY = 6
+        const val KEY_DP = 48
+
+        // Past the hold and a few repeats.
+        const val HOLD_MS = 800L
     }
 }
 

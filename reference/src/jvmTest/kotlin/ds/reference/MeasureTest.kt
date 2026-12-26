@@ -1,5 +1,6 @@
 package ds.reference
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,8 +20,11 @@ import ds.theme.DsDensity
 import ds.widgets.Back
 import ds.widgets.Button
 import ds.widgets.ButtonKind
-import ds.widgets.IconButton
 import ds.widgets.ICON_SQUARE
+import ds.widgets.IconButton
+import ds.widgets.Label
+import ds.widgets.Tag
+import ds.widgets.Tone
 import ds.widgets.TopBar
 import ds.widgets.WORD_LETTERS
 import kotlin.math.roundToInt
@@ -94,6 +98,43 @@ class MeasureTest {
                     (0 until pixels.height).flatMap { listOf(pixels[0, it], pixels[pixels.width - 1, it]) }
                 assertEquals(setOf(look.palette.surface), rim.toSet<Color>(), "$density $tag: nothing drawn round it at rest")
             }
+        }
+    }
+
+    /** Its square stands at the edge like any text, unless the tag may yet turn to one with a tint. */
+    @Test
+    fun aTagWithoutATintStartsAtTheEdge() = stage(content = {
+        Column {
+            Tag("Done", Modifier.testTag("bare"), Tone.OK)
+            Tag("Failed", Modifier.testTag("tinted"), Tone.DANGER)
+            Tag("Done", Modifier.testTag("may turn"), Tone.OK, reserve = listOf("Failed"))
+        }
+    }) {
+        val sheet = LOOKS.first().palette.bg
+        fun starts(tag: String): Int {
+            val pixels = onNodeWithTag(tag).captureToImage().toPixelMap()
+            val ground = pixels[2, pixels.height / 2]
+            return (0 until pixels.width).first { pixels[it, pixels.height / 2] != if (tag == "tinted") ground else sheet }
+        }
+        assertEquals(0, starts("bare"))
+        assertTrue(starts("tinted") > 0)
+        assertEquals(starts("tinted"), starts("may turn"))
+    }
+
+    /** One line stands as close to what it names as its type lets it; two do not touch. */
+    @Test
+    fun aLabelIsTightOutsideAndLooserBetweenItsLines() {
+        var em = 0f
+        stage(content = {
+            em = with(LocalDensity.current) { Ds.type.label.fontSize.toPx() }
+            Column {
+                Label("Name", Modifier.testTag("one"))
+                Label("Name\nand more", Modifier.testTag("two"))
+            }
+        }) {
+            val (one, two) = listOf("one", "two").map { onNodeWithTag(it).fetchSemanticsNode().size.height }
+            assertTrue(one < em * 1.4f, "one line is $one, its type $em")
+            assertEquals(em * 1.3f, (two - one).toFloat(), 1.5f)
         }
     }
 

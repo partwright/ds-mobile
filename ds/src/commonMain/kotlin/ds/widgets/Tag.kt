@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import ds.theme.Ds
 import kotlin.math.round
 
@@ -29,8 +30,9 @@ enum class Tone { OK, BUSY, WARN, DANGER }
 
 /**
  * The web's Tag, a state: a small square filled by [tone] and its word, never pressed and never
- * framed. Only a warning and a failure stand on their tint, in the strong weight. [reserve] lists
- * the other words it may say, so a change of state moves neither the square nor what is beside it.
+ * framed. Only a warning and a failure stand on their tint, in the strong weight; the square of any
+ * other starts at the edge. [reserve] lists the other words it may say, so a change of state moves
+ * neither the square nor what is beside it: such a tag keeps the tint's room in every tone.
  */
 @Composable
 fun Tag(text: String, modifier: Modifier = Modifier, tone: Tone? = null, reserve: List<String> = emptyList()) =
@@ -44,8 +46,9 @@ internal fun TagWord(text: String, tone: Tone?, modifier: Modifier, reserve: Lis
         Tone.DANGER -> Ds.scheme.tints.danger
         else -> Color.Transparent
     }
+    val side = if (tint == Color.Transparent && reserve.isEmpty()) NONE else Ds.space.space1
     val style = Ds.type.label.copy(letterSpacing = TextUnit.Unspecified, color = tone.ink())
-    Marked(tone, style, modifier.semantics(mergeDescendants = true) {}.background(tint, Ds.corner).padding(horizontal = Ds.space.space1, vertical = Ds.theme.shape.hairline)) {
+    Marked(tone, style, modifier.semantics(mergeDescendants = true) {}.background(tint, Ds.corner).padding(horizontal = side, vertical = Ds.theme.shape.hairline)) {
         Steady(text, style.chosen(tone == Tone.WARN || tone == Tone.DANGER), reserve = reserve, maxLines = maxLines, align = Alignment.CenterStart)
     }
 }
@@ -97,6 +100,8 @@ internal fun Tone?.ink(): Color = when (this) {
     Tone.DANGER -> Ds.palette.danger
     null -> Ds.palette.muted
 }
+
+private val NONE = 0.dp
 
 // The web Tag's proportions: the square as a share of the type, its frames as shares of the square.
 private const val SQUARE = 0.78f

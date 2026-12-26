@@ -32,6 +32,9 @@ import ds.widgets.Field
 import ds.widgets.Group
 import ds.widgets.Hint
 import ds.widgets.IconButton
+import ds.widgets.KeyButton
+import ds.widgets.KeyState
+import ds.widgets.Keys
 import ds.widgets.Progress
 import ds.widgets.Select
 import ds.widgets.StepBar
@@ -118,6 +121,22 @@ class SpokenTest {
             mainClock.advanceTimeBy(SETTLE_MS)
             mark.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
         }
+    }
+
+    @Test
+    fun aKeySaysItsNameItsStateAndItsOwnHold() = stage(content = {
+        Keys(named = true) {
+            Column {
+                SampleKey("Enter", modifier = Modifier.testTag("plain"))
+                SampleKey("Ctrl", state = KeyState.ARMED, modifier = Modifier.testTag("armed"), onHold = {})
+                KeyButton("Picture", "key", Modifier.testTag("picture"), onTap = null) {}
+            }
+        }
+    }) {
+        onNodeWithTag("plain").assert(role(Role.Button)).assertContentDescriptionEquals("Enter").assert(hasText("Enter").not())
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected).not()).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick).not())
+        onNodeWithTag("armed").assertIsSelected().assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
+        onNodeWithTag("picture").assertContentDescriptionEquals("Picture").assertHasNoClickAction()
     }
 
     @Test

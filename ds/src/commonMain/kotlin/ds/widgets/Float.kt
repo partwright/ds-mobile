@@ -1,9 +1,6 @@
 package ds.widgets
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
@@ -18,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -99,12 +95,9 @@ internal fun Toast(saying: Saying) {
     }
 }
 
-/**
- * A long press, or a pointer resting here, says [name]; whatever state the button is in. A press
- * long enough to ask is not a tap.
- */
+/** A pointer resting here says [name], whatever state the button is in; a finger's long press is `keyPress`'s. */
 @Composable
-internal fun Modifier.tellsName(name: String, saying: Saying): Modifier {
+internal fun Modifier.saysAtRest(name: String, saying: Saying): Modifier {
     // Not `hoverable`: a click ends the rest, or the name would cover what the click did.
     var hovered by remember { mutableStateOf(false) }
     LaunchedEffect(hovered, name) {
@@ -123,22 +116,6 @@ internal fun Modifier.tellsName(name: String, saying: Saying): Modifier {
                 if (event.type == PointerEventType.Enter) hovered = true
                 if (event.type == PointerEventType.Exit || event.type == PointerEventType.Press) hovered = false
             }
-        }
-    }.pointerInput(name, saying) {
-        awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            var ended = false
-            withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                waitForUpOrCancellation(PointerEventPass.Initial)
-                ended = true
-            }
-            if (ended) return@awaitEachGesture
-            saying.say(name, hold = true)
-            do {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                event.changes.forEach { if (it.changedToUp()) it.consume() }
-            } while (event.changes.any { it.pressed })
-            saying.letGo()
         }
     }
 }

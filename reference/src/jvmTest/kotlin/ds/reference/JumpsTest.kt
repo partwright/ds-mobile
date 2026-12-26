@@ -36,6 +36,8 @@ import ds.widgets.Field
 import ds.widgets.Group
 import ds.widgets.Hint
 import ds.widgets.IconButton
+import ds.widgets.KeyState
+import ds.widgets.Keys
 import ds.widgets.Knob
 import ds.widgets.Progress
 import ds.widgets.Select
@@ -149,6 +151,14 @@ class JumpsTest {
                     busy = step == 1, enabled = step != 2, reserve = listOf("Restore", "Wait"),
                 ) {}
                 Neighbour()
+            }
+        },
+        Case("KeyButton, armed, active, named anew", listOf(null, null, null)) { step ->
+            Keys(named = true) {
+                Row {
+                    SampleKey(if (step == 3) "Stop dictating" else "Mic", state = KeyState.entries[step % 3])
+                    Neighbour()
+                }
             }
         },
         Case("Hint, opened", listOf("hint")) { Hint(Samples.explained.long, "hint", Modifier.testTag("hint")) },

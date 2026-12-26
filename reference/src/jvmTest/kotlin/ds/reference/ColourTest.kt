@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -13,7 +14,6 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -24,6 +24,8 @@ import ds.widgets.ButtonKind
 import ds.widgets.CheckRow
 import ds.widgets.Field
 import ds.widgets.Hint
+import ds.widgets.KeyState
+import ds.widgets.KeyTone
 import ds.widgets.IconButton
 import ds.widgets.Select
 import ds.widgets.Tabs
@@ -31,6 +33,8 @@ import ds.widgets.Tag
 import ds.widgets.Textarea
 import ds.widgets.Tone
 import ds.widgets.TopBar
+import kotlin.math.pow
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -81,23 +85,22 @@ class ColourTest {
         }
     }
 
-    /** The press shows on every widget in every look, and what it says stays readable under it. */
+    /** The inversion shows on every row and button of text in every look, and what it says stays readable under it. */
     @Test
     fun aPressInvertsAndStaysReadable() = LOOKS.forEach { look ->
         stage(look, content = {
             Column {
                 ButtonKind.entries.forEach { Button("Install", "button_install", Modifier.testTag(it.name), kind = it) {} }
                 Button("Install", "button_install", Modifier.testTag("DISABLED"), enabled = false, whyDisabled = "Later") {}
-                IconButton(Icons.share, "Share", "iconbutton_share", Modifier.testTag("IconButton"), word = "Share") {}
                 Hint("Once.", "hint", Modifier.testTag("Hint"))
                 CheckRow("Wi-Fi", true, "checkrow_wi_fi", Modifier.testTag("CheckRow")) {}
                 Select(listOf("Light", "Dark"), "Light", { it }, "select", tag = { "cell-$it" }) {}
                 Tabs(listOf("General", "About"), "General", { it }, "tabs") {}
-                TopBar("Backup", onBack = Back("back") {}, back = "Back")
             }
         }) {
-            val tags = ButtonKind.entries.map { it.name } + listOf("DISABLED", "IconButton", "CheckRow", "cell-Light", "cell-Dark", "General", "About")
-            (tags.map { it to onNodeWithTag(it) } + ("back" to onNodeWithContentDescription("Back"))).forEach { (tag, node) ->
+            val tags = ButtonKind.entries.map { it.name } + listOf("DISABLED", "CheckRow", "cell-Light", "cell-Dark", "General", "About")
+            tags.forEach { tag ->
+                val node = onNodeWithTag(tag)
                 val rest = node.colours()
                 node.performTouchInput { down(Offset(width / 2f, height / 2f)) }
                 mainClock.advanceTimeBy(SETTLE_MS)
@@ -110,6 +113,60 @@ class ColourTest {
                 assertTrue(shows >= EDGE, "${look.label}: $tag, the press shows at $shows")
                 assertTrue(reads >= TEXT, "${look.label}: $tag, pressed words read at $reads")
                 assertTrue(node.colours().ground == rest.ground, "${look.label}: $tag stayed inverted")
+            }
+        }
+    }
+
+    /**
+     * The bloom is too light for the 3:1 an inversion has, and no state rests on it alone. What it owes:
+     * a change of the whole ground past what an eye can miss, a hold told from a press by a further
+     * change and a smaller face, and the face readable through both, a key's name as text is.
+     */
+    @Test
+    fun aBloomShowsAHoldShowsMoreAndTheFaceStaysReadable() = LOOKS.forEach { look ->
+        stage(look, content = {
+            Column {
+                ButtonKind.entries.forEach { IconButton(Icons.log, "Log", "log", Modifier.testTag(it.name), kind = it) {} }
+                IconButton(Icons.log, "Log", "log", Modifier.testTag("DISABLED"), enabled = false, whyDisabled = "Later") {}
+                TopBar("Backup", onBack = Back("back", "back") {}) { IconButton(Icons.log, "Log", "log", Modifier.testTag("bar")) {} }
+                KeyTone.entries.forEach { SampleKey("Log", it, modifier = Modifier.testTag("key $it")) }
+                KeyState.entries.forEach { SampleKey("Log", state = it, modifier = Modifier.testTag("key $it")) }
+                SampleKey("Log", raised = false, modifier = Modifier.testTag("key bare"))
+            }
+        }) {
+            val tags = ButtonKind.entries.map { it.name } + listOf("DISABLED", "back", "bar", "key bare") +
+                (KeyTone.entries + KeyState.entries).map { "key $it" }
+            tags.forEach { tag ->
+                val node = onNodeWithTag(tag)
+                val rest = node.bloomed()
+                node.performTouchInput { down(center) }
+                mainClock.advanceTimeBy(GROWN_MS)
+                val pressed = node.bloomed()
+                mainClock.advanceTimeBy(SETTLE_MS)
+                val held = node.bloomed()
+                node.performTouchInput { up() }
+                // Until the name it said is gone too: it floats over the widget above.
+                mainClock.advanceTimeBy(SETTLE_MS * 3)
+                val press = apart(rest.ground, pressed.ground)
+                val hold = apart(pressed.ground, held.ground)
+                println(
+                    "bloom ${look.label} | $tag | press %.2f:1, dE %.1f | hold %.2f:1, dE %.1f more | face %.2f, %.2f, %.2f | width %d to %d".format(
+                        ratio(rest.ground, pressed.ground), press, ratio(rest.ground, held.ground), hold,
+                        ratio(rest.ground, rest.words), ratio(pressed.ground, pressed.words), ratio(held.ground, held.words), rest.width, held.width,
+                    ),
+                )
+                assertTrue(press >= SEEN * 2, "${look.label}: $tag, the press moves the ground $press")
+                assertTrue(hold >= SEEN, "${look.label}: $tag, the hold moves it $hold more")
+                assertTrue(pressed.share >= rest.share - WHOLE, "${look.label}: $tag, the bloom fills ${pressed.share} of ${rest.share}")
+                assertTrue(held.width < rest.width * SHRUNK, "${look.label}: $tag, held, the face is ${held.width} of ${rest.width}")
+                // A key's name takes the plain ink, so it owes what text does, until a hold, which the name in a
+                // toast or a menu answers; a symbol owes what an edge does.
+                val named = tag in KeyState.entries.map { "key $it" }
+                listOf(rest to named, pressed to named, held to false).forEach { (now, text) ->
+                    val reads = ratio(now.ground, now.words)
+                    assertTrue(reads >= if (text) TEXT else EDGE, "${look.label}: $tag, the face reads at $reads")
+                }
+                assertEquals(rest.ground, node.bloomed().ground, "${look.label}: $tag stayed pressed")
             }
         }
     }
@@ -139,6 +196,18 @@ class ColourTest {
     }
 
     /** The inversion swaps the fill and the edge, both ink: held, the box would be gone and the words left bare. */
+    @Test
+    fun aHeldPrimaryIconKeepsItsBox() = LOOKS.forEach { look ->
+        stage(look, content = { IconButton(Icons.log, "Log", "log", Modifier.testTag("primary"), kind = ButtonKind.PRIMARY) {} }) {
+            val node = onNodeWithTag("primary")
+            node.performTouchInput { down(center) }
+            mainClock.advanceTimeBy(SETTLE_MS)
+            val fill = node.bloomed().ground
+            assertTrue(ratio(fill, look.palette.bg) >= EDGE, "${look.label}: held, the fill is $fill")
+            assertEquals(look.palette.text, node.edge(fill).first(), look.label)
+        }
+    }
+
     @Test
     fun aHeldPrimaryKeepsItsBox() = LOOKS.forEach { look ->
         val ink = look.palette
@@ -194,6 +263,24 @@ class ColourTest {
 
     private class Colours(val ground: Color, val words: Color)
 
+    /** The square's [ground], the [share] of it that is that colour, and the face on it with its [width]. */
+    private class Bloomed(val ground: Color, val share: Float, val words: Color, val width: Int)
+
+    private fun SemanticsNodeInteraction.bloomed(): Bloomed {
+        val pixels = captureToImage().toPixelMap()
+        val inside = (ROUND until pixels.height - ROUND).flatMap { y -> (ROUND until pixels.width - ROUND).map { it to pixels[it, y] } }
+        val (ground, count) = inside.groupingBy { it.second }.eachCount().maxBy { it.value }
+        val words = inside.map { it.second }.distinct().maxBy { ratio(it, ground) }
+        val face = inside.filter { ratio(it.second, ground) > ratio(words, ground) / 2 }.map { it.first }
+        return Bloomed(ground, count.toFloat() / inside.size, words, face.max() - face.min() + 1)
+    }
+
+    /** How far apart two grounds look: CIE's delta E of 1976, in which an eye's least step is known. */
+    private fun apart(a: Color, b: Color): Float {
+        val (p, q) = listOf(a, b).map { it.convert(ColorSpaces.CieLab) }
+        return sqrt((p.red - q.red).pow(2) + (p.green - q.green).pow(2) + (p.blue - q.blue).pow(2))
+    }
+
     /** A box's commonest colour, and the one on it furthest from that. */
     private fun SemanticsNodeInteraction.colours(): Colours {
         val pixels = captureToImage().toPixelMap()
@@ -212,6 +299,19 @@ class ColourTest {
         const val EDGE = 3f
         const val TEXT = 4.5f
         const val INSET = 4
+
+        // Past a rounded corner and the edge.
+        const val ROUND = 8
+
+        // A just noticeable difference in delta E (Mahy et al., 1994).
+        const val SEEN = 2.3f
+
+        // The bloom grown, no hold yet.
+        const val GROWN_MS = 200L
+
+        // Antialiasing moves this much of the square, and a hold takes at least this of the face.
+        const val WHOLE = 0.03f
+        const val SHRUNK = 0.92f
 
         // A colour the press's matrix has rounded.
         const val SAME = 1.05f

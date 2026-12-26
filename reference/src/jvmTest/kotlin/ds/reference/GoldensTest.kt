@@ -1,21 +1,38 @@
 package ds.reference
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
+import ds.theme.Ds
 import ds.theme.DsDensity
+import ds.theme.DsTheme
 import ds.tokens.AllThemes
 import ds.tokens.ThemeTokens
+import ds.widgets.ButtonKind
+import ds.widgets.IconButton
+import ds.widgets.KeyTone
+import ds.widgets.Keys
+import ds.widgets.Label
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
@@ -61,6 +78,37 @@ class GoldensTest {
         if (problems.isNotEmpty()) fail(problems.joinToString("\n"))
     }
 
+    /** What no still of the gallery has: a key and an icon at rest, pressed, and held, in every look. */
+    @Test
+    fun aPressAndAHoldMatchTheirShots() {
+        val problems = LOOKS.mapNotNull { look ->
+            check("press-${look.theme.meta.name}-${look.scheme}", Width.PHONE, act = {
+                // The held ones first, so the pressed are still short of a hold.
+                var finger = 0
+                listOf("held" to HOLD_MS, "pressed" to PRESS_MS).forEach { (state, ms) ->
+                    listOf("key", "icon", "primary").forEach { onNodeWithTag("$it $state").performTouchInput { down(finger++, Offset(width / 4f, height / 4f)) } }
+                    mainClock.advanceTimeBy(ms)
+                }
+            }) { Presses(look) }
+        }
+        if (problems.isNotEmpty()) fail(problems.joinToString("\n"))
+    }
+
+    @Composable
+    private fun Presses(look: Look) = DsTheme({ _, _ -> }, look.theme, look.scheme) {
+        Row(Modifier.fillMaxWidth().background(Ds.palette.bg)) {
+            listOf("rest", "pressed", "held").forEach { state ->
+                // Room for the name a held icon says above itself.
+                Column(Modifier.weight(1f).padding(Ds.space.space1), Arrangement.spacedBy(Ds.space.space6)) {
+                    Label(state)
+                    Keys(named = true) { SampleKey("Enter", KeyTone.CONFIRM, modifier = Modifier.testTag("key $state"), onHold = {}) }
+                    IconButton(Icons.log, "Log", "icon", Modifier.testTag("icon $state")) {}
+                    IconButton(Icons.share, "Share", "icon", Modifier.testTag("primary $state"), kind = ButtonKind.PRIMARY) {}
+                }
+            }
+        }
+    }
+
     private class Shot(val theme: ThemeTokens, val scheme: String, val group: Section, val width: Width, val density: DsDensity = DsDensity.NORMAL) {
         val name = "${theme.meta.name}-$scheme-${group.name.lowercase()}-${width.name.lowercase()}${density.suffix}"
     }
@@ -75,8 +123,8 @@ class GoldensTest {
     }
 
     /** Null when [name]'s shot matches, or was recorded; else what differs. */
-    private fun check(name: String, width: Width, content: @androidx.compose.runtime.Composable () -> Unit): String? {
-        val actual = capture(width, content)
+    private fun check(name: String, width: Width, act: DesktopComposeUiTest.() -> Unit = {}, content: @Composable () -> Unit): String? {
+        val actual = capture(width, act, content)
         val golden = File(shots, "$name.png")
         if (record) {
             shots.mkdirs()
@@ -92,7 +140,7 @@ class GoldensTest {
         return "$name: ${"%.3f".format(share * PERCENT)} % of pixels differ; actual at ${out.absolutePath}"
     }
 
-    private fun capture(width: Width, content: @androidx.compose.runtime.Composable () -> Unit): BufferedImage {
+    private fun capture(width: Width, act: DesktopComposeUiTest.() -> Unit, content: @Composable () -> Unit): BufferedImage {
         var image: BufferedImage? = null
         runDesktopComposeUiTest((width.dp.value * SCALE).toInt(), HEIGHT_PX) {
             // The indeterminate tracks never settle: a manual clock stops them at one frame.
@@ -103,6 +151,7 @@ class GoldensTest {
                 }
             }
             mainClock.advanceTimeBy(SETTLE_MS)
+            act()
             image = onNodeWithTag(ROOT).captureToImage().toAwtImage()
         }
         return image!!
@@ -127,6 +176,10 @@ class GoldensTest {
         const val HEIGHT_PX = 12_000
         // Past every state change's tween.
         const val SETTLE_MS = 1000L
+
+        // Past the desktop's long press, and short of it with the bloom grown.
+        const val HOLD_MS = 800L
+        const val PRESS_MS = 200L
         const val CHANNEL = 16
         const val TOLERANCE = 0.001
         const val PERCENT = 100
