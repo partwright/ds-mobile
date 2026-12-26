@@ -40,12 +40,15 @@ subagents write the code, one branch each. After a compaction, read this page ag
   After both merge into `ds-theme`: delete the four old files, turn the lint on, one gate. All of it
   goes into coderote's main once the owner says.
 - For step 5: keys keep their stored dp inside `ScreenSized`, so the library's keyboard must take the
-  screen's dp rather than the density's. The owner's idea, in work on
-  this repository's main: the library itself declares what does not zoom (the app's `ScreenSized` moves
-  in), a keyboard says it of itself, and the app overrides nothing. Coderote swaps to it after step 4.
+  screen's dp rather than the density's.
+- **v0.9.0 tagged locally**, gate green: `Unscaled { }` and `Scaled { }`, the owner's idea. The library
+  says what does not zoom, `Keys` says it of itself. Coderote swaps after step 4, by the list at the
+  end of the step 4 brief.
+- **Step 5, the library's half, in work** on this repository's main, tag 0.10.0 to come. The owner's
+  stored layouts must read back unchanged.
 - For every brief: Gradle in the foreground, only the test class in hand until one full gate at the
   end, `jstack` on anything past five minutes. The owner reviews the look once, at the end.
-- Step 5: not started. Another session works on coderote's terminal (branch
+- Another session works on coderote's terminal (branch
   `coderote/snippets`), which only step 5 meets.
 - **No emulator checks and no walker for now** (the owner): slow and dear for what they show at this
   stage. Every subagent's brief says so; desktop goldens and tests carry the proof.
@@ -186,7 +189,7 @@ Each step ends with its gate green and can ship alone.
    call needs an `event` name in `AppEvents`; keep every `UiTag`, which the UI tests find rows by.
    Then delete `Controls.kt`, `TopBar.kt`, `Tag.kt` and `IconKey.kt`, and turn `ink.partwright:lint`
    on for `:app`.
-5. **Keyboards** into the library with their keys, tag 0.9.0, then coderote passes its drawables and
+5. **Keyboards** into the library with their keys, tag 0.10.0, then coderote passes its drawables and
    actions. Last, because the owner types on them all day and nothing else waits for it.
 
 Shots before and after, only once the owner asks: `SettingsShotsTest` through coderote's
