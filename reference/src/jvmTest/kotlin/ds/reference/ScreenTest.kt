@@ -29,6 +29,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ds.theme.Ds
@@ -50,7 +53,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class ScreenTest {
     @Test
-    fun theExamplesTargetsAreInTheMiddleTwoThirds() = DsDensity.entries.forEach { density ->
+    fun theExamplesTargetsAreInTheMiddleTwoThirds() = DENSITIES.forEach { density ->
         stage(density = density, content = { InPhone { BackupScreen(WindowInsets(0, 0, 0, 0)) } }) {
             val back = onNodeWithContentDescription("Back").fetchSemanticsNode().id
             onAllNodes(hasClickAction()).fetchSemanticsNodes().filter { it.id != back }.forEach {
@@ -64,7 +67,7 @@ class ScreenTest {
     }
 
     @Test
-    fun longContentScrollsAboveTheActions() = DsDensity.entries.forEach { density ->
+    fun longContentScrollsAboveTheActions() = DENSITIES.forEach { density ->
         stage(density = density, content = { InPhone { Long() } }) {
             val main = box("main")
             println("long $density main ends at %.3f of the height".format(main.bottom / PHONE))
@@ -78,7 +81,7 @@ class ScreenTest {
     }
 
     @Test
-    fun theActionsRestOnTheKeyboard() = DsDensity.entries.forEach { density ->
+    fun theActionsRestOnTheKeyboard() = DENSITIES.forEach { density ->
         var keys by mutableStateOf(NO_KEYS)
         stage(density = density, content = {
             InPhone {
@@ -100,7 +103,7 @@ class ScreenTest {
 
     /** A phone on its side, its keyboard open: no room for anything, and everything reached. */
     @Test
-    fun aShortWindowScrollsWhole() = DsDensity.entries.forEach { density ->
+    fun aShortWindowScrollsWhole() = DENSITIES.forEach { density ->
         val height = SIDEWAYS
         val keys = SIDEWAYS_KEYS
         stage(density = density, width = Width.TABLET.dp, content = {
@@ -108,6 +111,9 @@ class ScreenTest {
         }) {
             listOf("row-$LAST", "main").forEach {
                 reach(it)
+                mainClock.advanceTimeBy(SETTLE_MS)
+                // The list is at its end; at 125 % it still stands under the keyboard, and a finger carries the whole screen.
+                if (box(it).height == 0f) onNodeWithTag(STAGE).performTouchInput { swipe(Offset(centerX, UNDER_BAR), Offset(centerX, 0f)) }
                 mainClock.advanceTimeBy(SETTLE_MS)
                 val box = box(it)
                 assertTrue(box.height > 0 && box.top >= 0 && box.bottom <= (height - keys).value * 2, "$density: $it at $box")
@@ -126,7 +132,7 @@ class ScreenTest {
     }
 
     @Test
-    fun aGroupsRowsShareAHeightAndTakeTheTapAllOverIt() = DsDensity.entries.forEach { density ->
+    fun aGroupsRowsShareAHeightAndTakeTheTapAllOverIt() = DENSITIES.forEach { density ->
         stage(density = density, content = {
             Group("What") {
                 CheckRow("Wi-Fi", true, "checkrow_wi_fi", Modifier.testTag("short")) {}
@@ -141,7 +147,7 @@ class ScreenTest {
     }
 
     @Test
-    fun aGroupEvensRowsHoldingASelect() = DsDensity.entries.forEach { density ->
+    fun aGroupEvensRowsHoldingASelect() = DENSITIES.forEach { density ->
         stage(density = density, content = {
             Group("What") {
                 Knob("Scheme", Modifier.testTag("cells"), canFail = false) { Select(Samples.cells[1], "Dark", { it }, "select", Modifier.fillMaxWidth()) {} }
@@ -162,7 +168,7 @@ class ScreenTest {
                 mainClock.advanceTimeBy(SETTLE_MS)
             }
             val look = LOOKS.last()
-            listOf("look", "look-${look.theme.meta.name}-${look.scheme}", "density", "density-DENSE", "INPUTS").forEach { tap(it) }
+            listOf("look", "look-${look.theme.meta.name}-${look.scheme}", "density", "density-75", "INPUTS").forEach { tap(it) }
             val saved = registry.performSave()
             up = false
             mainClock.advanceTimeBy(SETTLE_MS)
@@ -171,7 +177,7 @@ class ScreenTest {
             up = true
             mainClock.advanceTimeBy(SETTLE_MS)
             assertEquals(look, seen)
-            onNodeWithText("${look.label} · Inputs · Dense", substring = true).assertExists()
+            onNodeWithText("${look.label} · Inputs · 75 %", substring = true).assertExists()
         }
     }
 
@@ -195,7 +201,7 @@ class ScreenTest {
 
     /** What it answers is what it then takes: a row no higher than the control, nothing cut. */
     @Test
-    fun aSelectsIntrinsicSizeIsItsSize() = DsDensity.entries.forEach { density ->
+    fun aSelectsIntrinsicSizeIsItsSize() = DENSITIES.forEach { density ->
         stage(density = density, content = {
             Column {
                 Row(Modifier.height(IntrinsicSize.Min).testTag("row")) { Select(Samples.cells[0], "S", { it }, "select", Modifier.testTag("select")) {} }
@@ -241,6 +247,9 @@ class ScreenTest {
         val SIDEWAYS_KEYS = 200.dp
         val PHONE = PHONE_HEIGHT.value * 2
         const val LAST = 29
+
+        // In the list above the keyboard, on a phone on its side at 125 %.
+        const val UNDER_BAR = 280f
 
         // The most that may stand between the actions and the keyboard, in pixels.
         const val GAP = 20

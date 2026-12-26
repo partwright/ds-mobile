@@ -48,9 +48,14 @@ with the mobile one, never beside it.
   an option's label or value. A pick is its index, a check its new state, a step its direction, an
   edit only that it happened. The library keeps it in the properties; the app keeps it in the names.
 - **Density**: `DsTheme`'s `density`, a `DsDensity` the app asks for at first run, starting from
-  `NORMAL`, and keeps in its settings. It replaces the app's own text-size setting and any
-  `LinearDensity`. Every dp under `DsTheme` grows with it: layout constants are written at the dense
-  size.
+  `DsDensity.NORMAL`, and keeps in its settings as its `percent`. It offers `DsDensity.ALL`, 75 to
+  125 by 5, and looks a stored percent up there: the constructor throws on any other. It replaces
+  the app's own text-size setting and any `LinearDensity`. Every dp under `DsTheme` grows with it:
+  layout constants are written at 100 %. The floors hold the library's targets and the theme's text;
+  a target of the app's own takes `Ds.density.target`, not a constant.
+- **A narrow screen**: at 125 % a 320 dp phone is 256 dp wide, at 100 % the full 320. `ActionRow` and
+  `Select` change shape by themselves; a row of `IconButton`s goes into a `FlowRow`, as `Screen`'s
+  `secondary` does.
 - **`DsWindow { }`** around the content of every `Popup` and `Dialog` of its own, or Android draws
   it unscaled. An embedded Android `View` reads the system's density: size it through Compose.
 - **Taps**: `clickable`, `selectable` and `toggleable` invert by themselves. A fill goes after the
@@ -62,8 +67,8 @@ with the mobile one, never beside it.
 - **Messages fit a line**: an `error`, a detail or a progress has one line kept for it from the
   start, so a short one moves nothing. A longer one pushes what is below: cut it short, or put the
   rest behind a `Hint`. `Knob(canFail = false)` gives the line up where nothing can go wrong.
-- **A setting's words**: `description` in about 25 characters, which is what roomy holds on a 360 dp
-  phone; the rest behind a (?): `hint` is the text in a `CheckRow`, a `Hint(text, event)` in a
+- **A setting's words**: `description` in about 25 characters, which is what a 360 dp phone holds beside
+  a (?) at 120 %; the rest behind a (?): `hint` is the text in a `CheckRow`, a `Hint(text, event)` in a
   `Knob`.
 - **`whyDisabled` is words**, not a callback: a tap shows them, TalkBack reads them with the button.
 - **The way back** is `Back("settings_back") { }`, for the arrow and the system's back alike; a

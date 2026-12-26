@@ -112,4 +112,4 @@ private fun BackArrow(name: String, tag: String?, onBack: () -> Unit) = Box(
     )
 }
 
-private val BAR_PADDING = 4.dp
+private val BAR_PADDING = 5.dp

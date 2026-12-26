@@ -44,7 +44,7 @@ internal fun dsContext(): DsContext = LocalDs.current ?: error("no DsTheme above
 
 /** The theme in force, read by every widget. */
 object Ds {
-    /** The theme, its hairline in this density's dp: the one size that does not grow. */
+    /** The theme at 100 %, but its hairline, which does not grow, and text raised to the floor: in this density's dp. */
     val theme: ThemeTokens
         @Composable @ReadOnlyComposable
         get() = dsContext().theme
@@ -77,9 +77,9 @@ object Ds {
 
 /**
  * [theme] with its scheme named [scheme], at [density]: every dp and sp inside is multiplied by its
- * factor, the hairline alone excepted, whatever the system font scale. A null [scheme], or one the
- * theme lacks, takes the theme's default, the system's night mode deciding between its pair. Anything
- * tapped inside inverts under the finger, and every widget reports to [track], the app's own; an app
+ * factor, down to the floors and the hairline excepted, whatever the system font scale. A null
+ * [scheme], or one the theme lacks, takes the theme's default, the system's night mode deciding
+ * between its pair. Anything tapped inside inverts under the finger, and every widget reports to [track], the app's own; an app
  * without analytics passes `{ _, _ -> }`.
  */
 @Composable
@@ -95,13 +95,14 @@ fun DsTheme(
     val above = LocalDs.current?.takeIf { it.scaled.density == current.density }
     val screen = above?.screen ?: current
     val chosen = theme.schemes.firstOrNull { it.name == scheme } ?: theme.pairScheme(isSystemInDarkTheme())
-    val type = DsType.of(theme, chosen.palette)
+    val readable = remember(theme, density) { theme.readable(density) }
+    val type = DsType.of(readable, chosen.palette)
     // Behind one lambda: a new tracker would otherwise redraw everything under the theme.
     val latest by rememberUpdatedState(track)
-    val context = remember(theme, chosen, type, density, screen) {
+    val context = remember(readable, chosen, type, density, screen) {
         val scaled = screen.times(density)
-        val hairline = theme.shape.hairline.unscaled(screen, scaled)
-        DsContext(theme.copy(shape = theme.shape.copy(hairline = hairline)), chosen, type, density, screen, scaled) { event, properties ->
+        val hairline = readable.shape.hairline.unscaled(screen, scaled)
+        DsContext(readable.copy(shape = readable.shape.copy(hairline = hairline)), chosen, type, density, screen, scaled) { event, properties ->
             latest(event, properties)
         }
     }

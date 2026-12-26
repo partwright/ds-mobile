@@ -29,11 +29,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ds.theme.Ds
 import ds.theme.DsDensity
 import ds.theme.DsTheme
 import ds.theme.DsWindow
 import ds.tokens.AllThemes
+import ds.widgets.ActionRow
+import ds.widgets.Button
 import ds.widgets.Field
 import ds.widgets.IconButton
 import ds.widgets.Knob
@@ -44,6 +47,7 @@ import ds.widgets.TopBar
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -52,11 +56,11 @@ import kotlin.test.fail
 class DensityTest {
     @Test
     fun everythingTappedIsATargetHighAndWide() {
-        val problems = DsDensity.entries.flatMap { density ->
+        val problems = DENSITIES.flatMap { density ->
             Section.entries.flatMap { group ->
                 val small = mutableListOf<String>()
                 stage(density = density, content = { Gallery(LOOKS.first().theme, LOOKS.first().scheme, group, density = density) }) {
-                    val least = density.target * SCALE - 1
+                    val least = LEAST_TARGET * SCALE - 1
                     tapped().filter { it.size.height < least || it.size.width < least }.forEach { small += "$density $group: ${it.size} px, ${it.config}" }
                 }
                 small
@@ -67,15 +71,15 @@ class DensityTest {
 
     @Test
     fun aHairlineIsTheSamePixelsAtEveryDensity() {
-        for (scale in listOf(1f, 1.5f, 2f, 2.625f, 2.8125f, 3f, 3.5f)) {
-            for (density in DsDensity.entries) {
+        for (scale in listOf(0.4f, 1f, 1.5f, 2f, 2.625f, 2.8125f, 3f, 3.5f)) {
+            for (density in DsDensity.ALL) {
                 stage(density = density, scale = scale, content = {
                     Column {
                         Rule(Modifier.testTag("rule"))
                         Box(Modifier.size(BOX).border(Ds.theme.shape.hairline, Ds.palette.text).testTag("box"))
                     }
                 }) {
-                    val expected = scale.roundToInt()
+                    val expected = scale.roundToInt().coerceAtLeast(1)
                     assertEquals(expected, onNodeWithTag("rule").fetchSemanticsNode().size.height, "rule at $density, $scale")
                     val pixels = onNodeWithTag("box").captureToImage().toPixelMap()
                     val middle = pixels.width / 2
@@ -89,15 +93,15 @@ class DensityTest {
     @Test
     fun aThemeInsideAThemeAndAWindowInsideOneKeepOneFactor() {
         val seen = mutableMapOf<String, Float>()
-        stage(density = DsDensity.ROOMY, content = {
-            DsTheme({ _, _ -> }, density = DsDensity.ROOMY) { Seen("nested", seen) }
+        stage(density = DENSITIES.last(), content = {
+            DsTheme({ _, _ -> }, density = DENSITIES.last()) { Seen("nested", seen) }
             // What Android's popup and dialog do to the density.
             CompositionLocalProvider(LocalDensity provides Density(SCALE)) {
                 DsWindow { Seen("window", seen) }
-                DsTheme({ _, _ -> }, density = DsDensity.ROOMY) { Seen("nested in a window", seen) }
+                DsTheme({ _, _ -> }, density = DENSITIES.last()) { Seen("nested in a window", seen) }
             }
         }) {}
-        assertEquals(setOf(SCALE * DsDensity.ROOMY.factor), seen.values.toSet(), "$seen")
+        assertEquals(setOf(SCALE * DENSITIES.last().factor), seen.values.toSet(), "$seen")
     }
 
     @Test
@@ -105,15 +109,81 @@ class DensityTest {
         var sp = 0f
         stage(content = {
             CompositionLocalProvider(LocalDensity provides Density(SCALE, fontScale = 2f)) {
-                DsTheme({ _, _ -> }, density = DsDensity.DENSE) { sp = with(LocalDensity.current) { Ds.type.micro.fontSize.toPx() } / SCALE }
+                DsTheme({ _, _ -> }) { sp = with(LocalDensity.current) { Ds.type.micro.fontSize.toPx() } / SCALE }
             }
         }) {}
         assertEquals(LOOKS.first().theme.sizes.micro.value, sp, 0.001f)
     }
 
     @Test
-    fun noTextIsUnderTen() = AllThemes.forEach {
-        assertTrue(it.sizes.micro.value >= LEAST_TEXT && it.type.labelSize.value >= LEAST_TEXT, it.meta.name)
+    fun aDensityIsAPercentOnTheStepOfTheRange() {
+        assertEquals((75..125 step 5).toList(), DsDensity.ALL.map { it.percent })
+        listOf(0, 70, 77, 101, 130).forEach { assertFailsWith<IllegalArgumentException>("$it") { DsDensity(it) } }
+    }
+
+    /** The owner's numbers, at the floor and over it, in dp of the screen. */
+    @Test
+    fun aTargetAndAButtonGrowInProportionDownToTheFloor() {
+        fun screen(percent: Int) = DsDensity(percent).let { (it.target.value * it.factor) to (it.button.value * it.factor) }
+        mapOf(75 to (36f to 36f), 80 to (36f to 38.4f), 90 to (39.6f to 43.2f), 100 to (44f to 48f), 125 to (55f to 60f)).forEach { (percent, sizes) ->
+            assertEquals(sizes.first, screen(percent).first, 0.01f, "target at $percent")
+            assertEquals(sizes.second, screen(percent).second, 0.01f, "button at $percent")
+        }
+    }
+
+    /** Whatever the theme: an app's own may be set smaller than the library's. */
+    @Test
+    fun noTextIsUnderTheFloor() {
+        val small = AllThemes.first().let { it.copy(sizes = it.sizes.copy(micro = SMALL), type = it.type.copy(labelSize = SMALL)) }
+        (AllThemes + small).forEach { theme ->
+            DsDensity.ALL.forEach { density ->
+                stage(content = {
+                    DsTheme({ _, _ -> }, theme, density = density) {
+                        with(LocalDensity.current) {
+                            listOf(Ds.type.value, Ds.type.micro, Ds.type.label, Ds.type.title).forEach {
+                                assertTrue(it.fontSize.toPx() / SCALE >= LEAST_TEXT - 0.001f, "${theme.meta.name} at $density: ${it.fontSize}")
+                            }
+                        }
+                    }
+                }) {}
+            }
+        }
+    }
+
+    /** On the two narrow phones: the words over the action where the width runs out, beside it where not. */
+    @Test
+    fun aRowsActionGoesUnderItsTextWhereTheWidthRunsOut() {
+        val under = mapOf(
+            (NARROW to 125) to true, (NARROW to 110) to true, (NARROW to 100) to false,
+            (Width.PHONE.dp to 125) to true, (Width.PHONE.dp to 120) to false, (Width.PHONE.dp to 100) to false,
+        )
+        under.forEach { (at, expected) ->
+            val (width, percent) = at
+            stage(density = DsDensity(percent), width = width, content = {
+                ActionRow("Install tools", "Once.", error = "Failed") { Button("Install", "button_install", Modifier.testTag("action")) {} }
+            }) {
+                fun box(text: String) = onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+                val action = onNodeWithTag("action").fetchSemanticsNode().boundsInRoot
+                assertEquals(expected, action.top >= box("Once.").bottom, "$width at $percent %")
+                if (expected) assertTrue(box("Failed").top >= action.bottom, "$width at $percent %: the error over the action")
+            }
+        }
+    }
+
+    /** Four across, as the reference and a Screen lay them: they wrap, and each keeps its word's whole room. */
+    @Test
+    fun fourIconButtonsKeepTheirRoom() = listOf(NARROW, Width.PHONE.dp).forEach { width ->
+        DENSITIES.forEach { density ->
+            stage(density = density, width = width, content = {
+                Side { FOUR.forEach { IconButton(Icons.log, it, "log", Modifier.testTag(it), it) {} } }
+            }) {
+                val boxes = FOUR.map { onNodeWithTag(it).fetchSemanticsNode() }
+                boxes.forEach {
+                    assertEquals(CELL_DP * density.factor * SCALE, it.size.width.toFloat(), 1f, "$width, $density: squeezed")
+                    assertTrue(it.boundsInRoot.left >= 0 && it.boundsInRoot.right <= width.value * SCALE, "$width, $density: off the screen, ${it.boundsInRoot}")
+                }
+            }
+        }
     }
 
     @Test
@@ -123,30 +193,30 @@ class DensityTest {
         assertEquals(true, cells(Samples.cells[2], Width.TABLET.dp))
         assertEquals(true, cells(listOf("1", "2", "3", "4", "5"), NARROW))
         val four = Samples.cells[1] + "Paper"
-        assertEquals(true, cells(four, NARROW, DsDensity.DENSE))
-        assertEquals(false, cells(four, NARROW, DsDensity.ROOMY))
+        assertEquals(true, cells(four, NARROW, DENSITIES.first()))
+        assertEquals(false, cells(four, NARROW, DENSITIES.last()))
     }
 
     /** The density changes while the app runs, and the constraints in pixels do not. */
     @Test
     fun aKnobFollowsAChangeOfDensity() {
-        var density by mutableStateOf(DsDensity.ROOMY)
-        stage(density = DsDensity.DENSE, width = Width.TABLET.dp, content = {
+        var density by mutableStateOf(DENSITIES.last())
+        stage(density = DENSITIES.first(), width = Width.TABLET.dp, content = {
             DsTheme({ _, _ -> }, density = density) { Knob("Name") { Field("x", {}, "field", Modifier.testTag("control")) } }
         }) {
             fun beside() = onNodeWithTag("control").fetchSemanticsNode().boundsInRoot.left > onNodeWithText("NAME").fetchSemanticsNode().boundsInRoot.right
-            assertEquals(false, beside(), "roomy, a tablet is too narrow for the label beside")
-            density = DsDensity.DENSE
+            assertEquals(false, beside(), "at 125 %, a tablet is too narrow for the label beside")
+            density = DENSITIES.first()
             mainClock.advanceTimeBy(SETTLE_MS)
-            assertEquals(true, beside(), "dense, it is not")
-            density = DsDensity.ROOMY
+            assertEquals(true, beside(), "at 75 %, it is not")
+            density = DENSITIES.last()
             mainClock.advanceTimeBy(SETTLE_MS)
             assertEquals(false, beside(), "and back")
         }
     }
 
     @Test
-    fun anIconButtonsSquareIsOneSizeWithAWordAndWithout() = DsDensity.entries.forEach { density ->
+    fun anIconButtonsSquareIsOneSizeWithAWordAndWithout() = DENSITIES.forEach { density ->
         stage(density = density, content = {
             Row {
                 IconButton(Icons.share, "Share", "share", Modifier.testTag("word"), "Share") {}
@@ -185,8 +255,13 @@ class DensityTest {
 
     private companion object {
         const val SCALE = 2f
-        const val LEAST_TEXT = 10f
+        const val LEAST_TEXT = 9f
+        const val LEAST_TARGET = 36f
+        // The library's CELL, internal to it.
+        const val CELL_DP = 77f
+        val FOUR = listOf("Restore", "Share", "Bookmarked", "Delete")
         val NARROW = 320.dp
+        val SMALL = 5.sp
         val BOX = 20.dp
     }
 }

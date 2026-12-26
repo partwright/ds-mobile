@@ -7,20 +7,52 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import ds.tokens.DensityTokens
+import ds.tokens.ThemeTokens
+import kotlin.jvm.JvmInline
 import kotlin.math.round
 
 /**
- * How much fits on the screen: [target] is the height, in dp, of a control in a row, and everything
- * grows with it but a button: its side is [button], in dp of the screen.
+ * How much fits on the screen, as a [percent] of normal: one of [ALL], any other throws. Text, spacing
+ * and targets are all multiplied by its [factor], down to the floors: nothing tapped under 36 dp of the
+ * screen, no text under 9. A hairline does not grow.
  */
-enum class DsDensity(val target: Int, val button: Int) {
-    DENSE(36, 40),
-    NORMAL(44, 48),
-    ROOMY(52, 56),
-    ;
+@JvmInline
+value class DsDensity(val percent: Int) {
+    init {
+        require(percent in RANGE && percent % DensityTokens.PERCENT_STEP == 0) {
+            "density $percent % is not in $RANGE by ${DensityTokens.PERCENT_STEP}"
+        }
+    }
 
-    /** What text, targets, padding and icons are all multiplied by; the theme's own sizes are [DENSE]. */
-    val factor: Float get() = target / DENSE_TARGET
+    val factor: Float get() = percent / HUNDRED
+
+    /** The height of a control in a row, and its least width, in dp under a [DsTheme] at this density. */
+    val target: Dp get() = floored(DensityTokens.target)
+
+    /** A button's height and an icon button's square, in the same dp. */
+    val button: Dp get() = floored(DensityTokens.button)
+
+    private fun floored(size: Dp): Dp = maxOf(size, DensityTokens.leastTarget / factor)
+
+    companion object {
+        /** The theme's own sizes, and what an app starts from. */
+        val NORMAL = DsDensity(DensityTokens.NORMAL)
+
+        /** What an app offers, the densest first. */
+        val ALL: List<DsDensity> = (RANGE step DensityTokens.PERCENT_STEP).map(::DsDensity)
+    }
+}
+
+/** This theme with no text under the floor once [density] multiplies it. */
+internal fun ThemeTokens.readable(density: DsDensity): ThemeTokens {
+    val least = DensityTokens.leastText / density.factor
+    fun TextUnit.floored() = if (value < least.value) least else this
+    return copy(
+        type = type.copy(base = type.base.floored(), labelSize = type.labelSize.floored()),
+        sizes = sizes.copy(micro = sizes.micro.floored(), small = sizes.small.floored(), base = sizes.base.floored()),
+    )
 }
 
 /**
@@ -47,5 +79,6 @@ internal fun Dp.unscaled(screen: Density, scaled: Density): Dp {
     return Dp((px - ROUNDING) / scaled.density)
 }
 
-private const val DENSE_TARGET = 36f
+private val RANGE = DensityTokens.LEAST_PERCENT..DensityTokens.MOST_PERCENT
+private const val HUNDRED = 100f
 private const val ROUNDING = 0.01f
