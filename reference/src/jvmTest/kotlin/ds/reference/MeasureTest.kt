@@ -15,8 +15,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.sp
 import ds.theme.Ds
 import ds.theme.DsDensity
+import ds.theme.Unscaled
 import ds.widgets.Back
 import ds.widgets.Button
 import ds.widgets.ButtonKind
@@ -119,6 +121,25 @@ class MeasureTest {
         assertEquals(0, starts("bare"))
         assertTrue(starts("tinted") > 0)
         assertEquals(starts("tinted"), starts("may turn"))
+    }
+
+    /** The square goes with the type, and no size an app gives is under the floor. */
+    @Test
+    fun aTagTakesItsTextsSizeDownToTheFloor() {
+        val density = DENSITIES.first()
+        stage(density = density, content = {
+            Column {
+                listOf(1, 9, 12, 24).forEach { Tag("", Modifier.testTag("$it"), style = Ds.type.value.copy(fontSize = (it / density.factor).sp)) }
+                Unscaled { Tag("", Modifier.testTag("unscaled"), style = Ds.type.value.copy(fontSize = 1.sp)) }
+            }
+        }) {
+            val sizes = listOf("1", "9", "12", "24", "unscaled").associateWith { onNodeWithTag(it).fetchSemanticsNode().size }
+            assertEquals(sizes["9"], sizes["1"])
+            assertEquals(sizes.getValue("9").height, sizes.getValue("unscaled").height)
+            // The square is 0.78 of the type and the gap after it is the same.
+            assertEquals(12 * 0.78f * SCALE, (sizes.getValue("24").width - sizes.getValue("12").width).toFloat(), 1.5f)
+            assertTrue(sizes.getValue("24").height > sizes.getValue("12").height)
+        }
     }
 
     /** One line stands as close to what it names as its type lets it; two do not touch. */

@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import ds.theme.Ds
 import ds.theme.dsContext
 import ds.widgets.Tag as StateTag
@@ -36,8 +37,9 @@ sealed interface Said {
 }
 
 /**
- * A row that opens a screen: its name, a [note] in one line under it, a [state] at the end, an arrow.
- * [event] is what a tap reports. [key] is what a search finds it by ([LocalFound]). A row that unfolds
+ * A row that opens a screen: its name, a [note] under it, cut at [noteLines], a [state] at the end, an arrow.
+ * [before] and [after] are small marks beside the name, as a logo: said with the row where they have a
+ * `contentDescription`, and not at all without. [event] is what a tap reports. [key] is what a search finds it by ([LocalFound]). A row that unfolds
  * in place is a [Fold].
  */
 @Composable
@@ -48,6 +50,9 @@ fun LinkRow(
     note: Said? = null,
     state: Said? = null,
     key: String = title,
+    noteLines: Int = Int.MAX_VALUE,
+    before: (@Composable () -> Unit)? = null,
+    after: (@Composable () -> Unit)? = null,
     onOpen: () -> Unit,
 ) {
     val track = dsContext().track
@@ -59,23 +64,39 @@ fun LinkRow(
             track(event, emptyMap())
             onOpen()
         },
+        noteLines = noteLines,
+        before = before,
+        after = after,
     )
     RowRule()
 }
 
 /** The one line of a [LinkRow], a [Fold] and a [SearchHits]; the arrow turns down when [open]. */
 @Composable
-internal fun ArrowLine(title: String, note: Said?, state: Said?, modifier: Modifier, open: Boolean = false) = Row(
+internal fun ArrowLine(
+    title: String,
+    note: Said?,
+    state: Said?,
+    modifier: Modifier,
+    open: Boolean = false,
+    noteLines: Int = Int.MAX_VALUE,
+    before: (@Composable () -> Unit)? = null,
+    after: (@Composable () -> Unit)? = null,
+) = Row(
     modifier.fillMaxWidth().heightIn(min = CONTROL).padding(horizontal = Ds.space.space2, vertical = Ds.space.space1),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Ds.space.space2),
 ) {
     val quiet = Ds.type.value.copy(color = Ds.palette.muted)
     Column(Modifier.weight(1f)) {
-        BasicText(title, style = Ds.type.value)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Ds.space.space1)) {
+            before?.invoke()
+            BasicText(title, Modifier.weight(1f, fill = false), style = Ds.type.value)
+            after?.invoke()
+        }
         when (note) {
-            is Said.Words -> BasicText(note.text, style = Ds.type.micro)
-            is Said.Tag -> AsWords { Merged(note) }
+            is Said.Words -> BasicText(note.text, style = Ds.type.micro, maxLines = noteLines, overflow = TextOverflow.Ellipsis)
+            is Said.Tag -> AsWords { Merged(note, noteLines) }
             null -> {}
         }
     }
@@ -93,8 +114,8 @@ internal fun ArrowLine(title: String, note: Said?, state: Said?, modifier: Modif
 
 /** The tag as words of the row's: alone it is a stop of its own to a screen reader, apart from the name. */
 @Composable
-private fun Merged(said: Said.Tag) = Box(Modifier.clearAndSetSemantics { text = AnnotatedString(said.text) }) {
-    StateTag(said.text, tone = said.tone, reserve = said.reserve)
+private fun Merged(said: Said.Tag, lines: Int = Int.MAX_VALUE) = Box(Modifier.clearAndSetSemantics { text = AnnotatedString(said.text) }) {
+    TagWord(said.text, said.tone, Modifier, said.reserve, lines)
 }
 
 /** A [tag] in the height its lines would have as plain words, so a note that turns into one moves nothing. */

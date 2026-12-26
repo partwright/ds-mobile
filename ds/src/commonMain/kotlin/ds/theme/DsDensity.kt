@@ -3,8 +3,10 @@ package ds.theme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -54,6 +56,14 @@ internal fun ThemeTokens.readable(density: DsDensity): ThemeTokens {
         type = type.copy(base = type.base.floored(), labelSize = type.labelSize.floored()),
         sizes = sizes.copy(micro = sizes.micro.floored(), small = sizes.small.floored(), base = sizes.base.floored()),
     )
+}
+
+/** This style, no smaller than the floor, where an app gives a size of its own. */
+@Composable
+@ReadOnlyComposable
+internal fun TextStyle.readable(): TextStyle = with(LocalDensity.current) {
+    val least = DensityTokens.leastText.value * dsContext().screen.density
+    if (fontSize.toPx() < least) copy(fontSize = least.toSp()) else this@readable
 }
 
 /**

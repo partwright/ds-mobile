@@ -23,6 +23,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import ds.theme.Ds
+import ds.theme.readable
 import kotlin.math.round
 
 /** The web's closed set of tones; a state without one is neutral. */
@@ -31,25 +32,26 @@ enum class Tone { OK, BUSY, WARN, DANGER }
 /**
  * The web's Tag, a state: a small square filled by [tone] and its word, never pressed and never
  * framed. Only a warning and a failure stand on their tint, in the strong weight; the square of any
- * other starts at the edge. [reserve] lists the other words it may say, so a change of state moves
+ * other starts at the edge. [style] is its text's, whose size the square follows, never under the floor;
+ * its colour is the tone's. [reserve] lists the other words it may say, so a change of state moves
  * neither the square nor what is beside it: such a tag keeps the tint's room in every tone.
  */
 @Composable
-fun Tag(text: String, modifier: Modifier = Modifier, tone: Tone? = null, reserve: List<String> = emptyList()) =
-    TagWord(text, tone, modifier, reserve, Int.MAX_VALUE)
+fun Tag(text: String, modifier: Modifier = Modifier, tone: Tone? = null, reserve: List<String> = emptyList(), style: TextStyle = Ds.type.label) =
+    TagWord(text, tone, modifier, reserve, Int.MAX_VALUE, style)
 
 /** The [Tag] itself, cut at [maxLines] where its place is a fixed height. */
 @Composable
-internal fun TagWord(text: String, tone: Tone?, modifier: Modifier, reserve: List<String>, maxLines: Int) {
+internal fun TagWord(text: String, tone: Tone?, modifier: Modifier, reserve: List<String>, maxLines: Int, style: TextStyle = Ds.type.label) {
     val tint = when (tone) {
         Tone.WARN -> Ds.scheme.tints.warn
         Tone.DANGER -> Ds.scheme.tints.danger
         else -> Color.Transparent
     }
     val side = if (tint == Color.Transparent && reserve.isEmpty()) NONE else Ds.space.space1
-    val style = Ds.type.label.copy(letterSpacing = TextUnit.Unspecified, color = tone.ink())
-    Marked(tone, style, modifier.semantics(mergeDescendants = true) {}.background(tint, Ds.corner).padding(horizontal = side, vertical = Ds.theme.shape.hairline)) {
-        Steady(text, style.chosen(tone == Tone.WARN || tone == Tone.DANGER), reserve = reserve, maxLines = maxLines, align = Alignment.CenterStart)
+    val drawn = style.readable().copy(letterSpacing = TextUnit.Unspecified, color = tone.ink())
+    Marked(tone, drawn, modifier.semantics(mergeDescendants = true) {}.background(tint, Ds.corner).padding(horizontal = side, vertical = Ds.theme.shape.hairline)) {
+        Steady(text, drawn.chosen(tone == Tone.WARN || tone == Tone.DANGER), reserve = reserve, maxLines = maxLines, align = Alignment.CenterStart)
     }
 }
 

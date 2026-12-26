@@ -79,6 +79,27 @@ class RowTest {
     }
 
     @Test
+    fun aNoteIsCutAtItsLinesAndWholeWithoutALimit() {
+        val said = listOf(Said.Words(Samples.explained.long), Said.Tag(Samples.explained.long, Tone.WARN))
+        stage(content = {
+            Column {
+                said.forEachIndexed { i, note ->
+                    LinkRow("Name", "row", Modifier.testTag("whole $i"), note) {}
+                    LinkRow("Name", "row", Modifier.testTag("link $i"), note, noteLines = 2) {}
+                    Fold("Name", "row", Folds(), Modifier.testTag("fold $i"), note, noteLines = 2) {}
+                }
+                LinkRow("Name", "row", Modifier.testTag("two"), Said.Words("one\ntwo")) {}
+            }
+        }) {
+            said.indices.forEach { i ->
+                val high = box("two").height
+                assertTrue(box("whole $i").height > high * 2, "$i: whole")
+                listOf("link", "fold").forEach { assertEquals(high, box("$it $i").height, ROUNDING, "$it $i") }
+            }
+        }
+    }
+
+    @Test
     fun openingMovesOnlyWhatIsBelowAndClosesTheOther() = listOf(true, false).forEach { grouped ->
         val folds = Folds()
         stage(content = { if (grouped) Group("Three") { Three(folds) } else Column { Three(folds) } }) {

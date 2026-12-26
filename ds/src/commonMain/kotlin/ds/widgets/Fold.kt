@@ -53,7 +53,8 @@ fun rememberFolds(open: String? = LocalFound.current): Folds =
  * [content], rows that bring their own side padding and take no hairlines. One of [folds] is open at a
  * time, so every row that shares the screen takes the same one. [key] names the row there and to a
  * search ([LocalFound]): give one where two rows may show the same name. [modifier] is the line's, the
- * part a tap or a test looks for. [event] reports a tap with the state it asks for.
+ * part a tap or a test looks for. [note] is cut at [noteLines], [before] and
+ * [after] are the marks, as a [LinkRow]'s. [event] reports a tap with the state it asks for.
  */
 @Composable
 fun Fold(
@@ -64,6 +65,9 @@ fun Fold(
     note: Said? = null,
     state: Said? = null,
     key: String = title,
+    noteLines: Int = Int.MAX_VALUE,
+    before: (@Composable () -> Unit)? = null,
+    after: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val open = folds.open == key
@@ -92,6 +96,9 @@ fun Fold(
                     if (open) collapse { toggle(); true } else expand { toggle(); true }
                 },
                 open,
+                noteLines,
+                before,
+                after,
             )
             if (open) {
                 Column(Modifier.fillMaxWidth().padding(bottom = Ds.space.space2), Arrangement.spacedBy(Ds.space.space1)) {
