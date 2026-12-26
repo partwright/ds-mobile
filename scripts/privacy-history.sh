@@ -20,8 +20,10 @@ patterns() { grep -v '^#' "$1" | grep . || true; }
 patterns "$rules/patterns.public.txt" >"$scratch/shape"
 patterns "$identity" >"$scratch/identity"
 patterns "$rules/forbidden-paths.txt" >"$scratch/paths"
-# Content lines only: a diff's index line holds abbreviated hashes, which match short strings.
+# Content lines only: a diff's index line holds abbreviated hashes, which match short strings, and
+# so do an LFS pointer's generated hash and size.
 git log -p --all --format='commit %H' | awk '/^commit /{ c = $2; next }
+  /^[+-](oid sha256:[0-9a-f]+|size [0-9]+)$/ { next }
   /^[+-]/ && !/^(\+\+\+|---) / { print c ": " $0 }' >"$scratch/lines"
 git log --all --format='%an <%ae>%n%cn <%ce>' | sort -u >"$scratch/people"
 git log --all --name-only --format= | sort -u >"$scratch/files"
