@@ -37,8 +37,8 @@ web half's philosophy](../../ds-web/docs/philosophy.md).
   widths of its options.
 - **Why a button is off is its state description**, not an action: Android runs no semantics action
   on a disabled node.
-- **The buttons are cut to one measure**, `DsDensity.button`: 40, 48, 56 dp of the screen, not one
-  factor apart, so `SIDE` takes the density's factor out. It is every `IconButton`'s square,
+- **The buttons are cut to one measure**, `DsDensity.button`: 48 dp at 100 %, growing with the
+  density, never under 36 of the screen. It is every `IconButton`'s square,
   `Button`'s height and least width. The word stands under the square and never sets its size; its
   room, `CELL`, holds ten letters of the widest face (Inter's «Отправлено», 62.1 dense dp), so a
   row's squares keep equal steps. Two words at most, a line each; the lint checks literals. Broad

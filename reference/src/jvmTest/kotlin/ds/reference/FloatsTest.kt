@@ -66,7 +66,7 @@ class FloatsTest {
     }
 
     @Test
-    fun aHintsCardKeepsInsideThePhoneAndClearOfItsMark() = DsDensity.entries.forEach { density ->
+    fun aHintsCardKeepsInsideThePhoneAndClearOfItsMark() = DENSITIES.forEach { density ->
         stage(density = density, content = { CheckRow("Deduplicate", true, "checkrow_deduplicate", hint = Samples.explained.long) {} }) {
             onNodeWithContentDescription("What it means").performClick()
             settle()
@@ -87,7 +87,7 @@ class FloatsTest {
     private fun listed(above: Dp): List<Pair<Float, Float>> {
         val months = Samples.months
         val seen = mutableListOf<Pair<Float, Float>>()
-        stage(density = DsDensity.DENSE, content = {
+        stage(content = {
             Column { Spacer(Modifier.height(above)); Select(months, months.first(), { it }, "select", Modifier.testTag("box")) {} }
         }) {
             onNodeWithTag("box").performClick()

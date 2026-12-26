@@ -1,5 +1,28 @@
 # ds-mobile
 
+## Unreleased
+
+Density is a percent. An app replaces its `DENSE`, `NORMAL` and `ROOMY`, and multiplies its own
+layout constants by 1.25: they are now written at 100 %, not at the dense size.
+
+- `DsDensity(percent)` is a value, not an enum: 75 to 125 in steps of 5, any other throws. `ALL`
+  lists them, `NORMAL` is 100, `percent` is what an app stores. Dense was near 80, roomy near 115.
+- `DsDensity.target` and `button` are `Dp` to lay out with under `DsTheme`, the floor in them; they
+  were numbers in dp of the screen. The button grows in proportion: 36 to 60 dp, 48 at 100 %.
+- Floors: a target never under 36 dp of the screen, text never under 9 whatever the theme.
+- The web half at v1.15.0: a theme's lengths are a quarter larger, mono's spacing 7, 14, 21, 28 dp.
+  At 100 % everything but targets and buttons is 2 % larger than at the old normal.
+- `ActionRow` puts its action under its text on a screen narrower than 300 dp at its density, the
+  kept line last.
+- `LinkRow` and `Fold`: a row of settings with a line under its name and a state at the end, which
+  opens a screen or unfolds in place. `rememberFolds()` holds the one open row of a screen; `Said` is
+  what a row says, words or a tag. In a `Group` the open part stands outside the even height.
+- `LocalFound` names the row a search opened: `Knob`, `CheckRow`, `ActionRow`, `LinkRow` and `Fold`
+  scroll to it and raise it by themselves, by their `key`, the name unless given. `Modifier.found`
+  is for an app's own row, `SearchHits` the list of results.
+- `ActionRow(canFail = false)` keeps no line for an error, as a `Knob` does.
+- The reference offers the 11 percents; goldens and tests run at 75, 100 and 125.
+
 ## 0.7.1 - 2026-12-23
 
 Nothing for an app to change; the first release GitHub builds.

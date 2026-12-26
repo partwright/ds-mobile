@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import ds.theme.Ds
 import ds.theme.DsDensity
 import ds.theme.DsTheme
@@ -114,19 +115,30 @@ class Look(val theme: ThemeTokens, val scheme: String) {
 /** Every theme with every scheme, in the emitter's order. */
 val LOOKS: List<Look> = AllThemes.flatMap { theme -> theme.schemes.map { Look(theme, it.name) } }
 
-private val DsDensity.label: String get() = name.lowercase().replaceFirstChar { it.uppercase() }
+private val DsDensity.label: String get() = "$percent %"
 
-/** The window's head: the look and, beside it, the density; the groups as tabs. */
+/** The window's head: the look and, beside it or on a narrow screen under it, the density; the groups as tabs. */
 @Composable
 fun Picker(look: Look, density: DsDensity, group: Section, onLook: (Look) -> Unit, onDensity: (DsDensity) -> Unit, onGroup: (Section) -> Unit) {
     DsTheme(PRINTED, look.theme, look.scheme, density) {
         Column(Modifier.background(Ds.palette.bg)) {
-            Row(Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(LOOK_SHARE)) {
-                    Knob("Theme", canFail = false) { Select(LOOKS, look, { it.label }, "look", Modifier.testTag("look"), tag = { "look-${it.theme.meta.name}-${it.scheme}" }, onPick = onLook) }
-                }
-                Column(Modifier.weight(1f)) {
-                    Knob("Density", canFail = false) { Select(DsDensity.entries, density, { it.label }, "density", Modifier.testTag("density"), tag = { "density-${it.name}" }, onPick = onDensity) }
+            val looks = @Composable {
+                Knob("Theme", canFail = false) { Select(LOOKS, look, { it.label }, "look", Modifier.testTag("look"), tag = { "look-${it.theme.meta.name}-${it.scheme}" }, onPick = onLook) }
+            }
+            val densities = @Composable {
+                Knob("Density", canFail = false) { Select(DsDensity.ALL, density, { it.label }, "density", Modifier.testTag("density"), tag = { "density-${it.percent}" }, onPick = onDensity) }
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (constraints.maxWidth < with(LocalDensity.current) { TWO_ACROSS.toPx() }) {
+                    Column {
+                        looks()
+                        densities()
+                    }
+                } else {
+                    Row {
+                        Column(Modifier.weight(LOOK_SHARE)) { looks() }
+                        Column(Modifier.weight(1f)) { densities() }
+                    }
                 }
             }
             Tabs(Section.entries, group, { it.label }, "group", tag = { it.name }, onPick = onGroup)
@@ -137,6 +149,9 @@ fun Picker(look: Look, density: DsDensity, group: Section, onLook: (Look) -> Uni
 // A look's name is about this much longer than a density's.
 private const val LOOK_SHARE = 1.5f
 
+/** Under this width the density's dropdown would cut its own percent. */
+private val TWO_ACROSS = 320.dp
+
 /**
  * The whole app: the picker, the gallery of the picked group under it, on the look's ground and
  * inside the system bars and the keyboard. [onLook] hears each look shown, the first included.
@@ -146,12 +161,13 @@ fun Reference(onLook: (Look) -> Unit = {}) {
     // Saved, so a rotation, which starts the activity again, keeps them.
     var at by rememberSaveable { mutableIntStateOf(0) }
     val look = LOOKS[at]
-    var density by rememberSaveable { mutableStateOf(DsDensity.NORMAL) }
+    var percent by rememberSaveable { mutableIntStateOf(DsDensity.NORMAL.percent) }
+    val density = DsDensity(percent)
     var group by rememberSaveable { mutableStateOf(Section.entries.first()) }
     LaunchedEffect(look) { onLook(look) }
     DsTheme(PRINTED, look.theme, look.scheme, density) {
         Column(Modifier.fillMaxSize().background(Ds.palette.bg).safeDrawingPadding()) {
-            Picker(look, density, group, { at = LOOKS.indexOf(it) }, { density = it }) { group = it }
+            Picker(look, density, group, { at = LOOKS.indexOf(it) }, { percent = it.percent }) { group = it }
             // Keyed, so a group's edits do not leak into the next look or group.
             key(look, group) { Gallery(look.theme, look.scheme, group, Modifier.verticalScroll(rememberScrollState()), density) }
         }

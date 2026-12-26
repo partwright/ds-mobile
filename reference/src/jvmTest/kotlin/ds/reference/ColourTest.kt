@@ -167,7 +167,7 @@ class ColourTest {
 
     /** A strip that wraps is still a strip: a hairline under each line, not under the last alone. */
     @Test
-    fun everyLineOfTabsHasItsRule() = DsDensity.entries.forEach { density ->
+    fun everyLineOfTabsHasItsRule() = DENSITIES.forEach { density ->
         stage(density = density, content = { Column { Tabs(Samples.tabs[2], Samples.tabs[2][0], { it }, "tabs") {} } }) {
             val lines = Samples.tabs[2].map { onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.bottom.toInt() }.distinct()
             assertTrue(lines.size > 1, "the sample fits one line")

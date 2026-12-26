@@ -26,7 +26,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import ds.theme.Ds
-import ds.theme.DsDensity
 import ds.widgets.ActionRow
 import ds.widgets.CheckRow
 import ds.widgets.Fold
@@ -52,7 +51,7 @@ class RowTest {
     /** One line of value, one of micro, space1 above and below: coderote's Agent tools line. */
     @Test
     fun aRowIsNoHigherThanItsTwoLinesAndNoLowerThanATarget() = looks.forEach { look ->
-        DsDensity.entries.forEach { density ->
+        DENSITIES.forEach { density ->
             var space = 0f
             stage(look, density, content = {
                 space = Ds.space.space1.value * density.factor * SCALE
@@ -66,12 +65,12 @@ class RowTest {
                 }
             }) {
                 val most = box("value").height + box("micro").height + 2 * space
-                val target = density.target * SCALE
+                val target = density.target.value * density.factor * SCALE
                 listOf("bare", "words", "tag", "fold").forEach {
                     val high = box(it).height
-                    println("row ${look.label} $density $it %.1f dp, at most %.1f, a target %.1f".format(high / SCALE, most / SCALE, target / SCALE))
-                    assertTrue(high <= most + ROUNDING, "${look.label} $density $it: $high over $most px")
-                    assertTrue(high >= target - ROUNDING, "${look.label} $density $it: $high under a target, $target px")
+                    println("row ${look.label} ${density.percent} % $it %.1f dp, at most %.1f, a target %.1f".format(high / SCALE, most / SCALE, target / SCALE))
+                    assertTrue(high <= most + ROUNDING, "${look.label} ${density.percent} % $it: $high over $most px")
+                    assertTrue(high >= target - ROUNDING, "${look.label} ${density.percent} % $it: $high under a target, $target px")
                 }
             }
         }
@@ -169,13 +168,13 @@ class RowTest {
     }
 
     @Test
-    fun aLongStateLeavesTheNameHalfTheRow() = DsDensity.entries.forEach { density ->
+    fun aLongStateLeavesTheNameHalfTheRow() = DENSITIES.forEach { density ->
         stage(density = density, width = NARROW, content = {
             LinkRow("Name", "row", Modifier.testTag("row"), state = Said.Tag(Samples.tag.long, Tone.WARN)) {}
         }) {
             val row = box("row")
             val name = onNodeWithTag("row", useUnmergedTree = true).fetchSemanticsNode().children.first { "Name" in it.config.toString() }.boundsInRoot
-            assertTrue(name.width > 0 && name.height < row.height / 2, "$density: the name is on one line, $name in $row")
+            assertTrue(name.width > 0 && name.height < row.height / 2, "${density.percent} %: the name is on one line, $name in $row")
         }
     }
 
