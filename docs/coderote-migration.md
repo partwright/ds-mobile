@@ -30,11 +30,13 @@ subagents write the code, one branch each. After a compaction, read this page ag
 - **Step 1 done**: v0.8.0 tagged locally, gate green, nothing pushed. The list row is `LinkRow` (opens
   a screen) and `Fold` (unfolds, one of a `Folds` open); a search's row is `LocalFound`, the results
   `SearchHits`.
-- **Step 2 in work**: one agent, coderote's branch `coderote/ds-mobile-08`, worktree in the lab's
-  `.cache/coderote/worktrees/`. Not merged.
+- **Step 2 done**, gate green, on coderote's branch `coderote/ds-mobile-08`: Guard on 0.8.0, Limits a
+  number field in an open row, one Apply. Not seen on a screen.
+- **Steps 3 and 4 in work** on `coderote/ds-theme`, which holds step 2 and coderote's main; worktree in
+  the lab's `.cache/coderote/worktrees/`. All of it merges into coderote's main once the owner says.
 - For every brief: Gradle in the foreground, only the test class in hand until one full gate at the
   end, `jstack` on anything past five minutes. The owner reviews the look once, at the end.
-- Steps 3 to 5: not started. Another session works on coderote's terminal (branch
+- Step 5: not started. Another session works on coderote's terminal (branch
   `coderote/snippets`), which only step 5 meets.
 - **No emulator checks and no walker for now** (the owner): slow and dear for what they show at this
   stage. Every subagent's brief says so; desktop goldens and tests carry the proof.
