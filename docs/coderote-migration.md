@@ -14,6 +14,10 @@ One session orchestrates: it holds this page, writes the style's rules, merges a
 subagents write the code, one branch each. After a compaction, read this page again first.
 
 - Rules in the philosophy: done (percent, floors, narrow sheets, the press).
+- Density: merged, web half tagged 1.15.0 locally. `DsDensity(percent)`, `ALL`, `NORMAL`; `target` and
+  `button` are `Dp`. An app multiplies its own layout constants by 1.25 and stores the percent.
+  Guard's `GuardStore.kt` stores the old enum's name and `AppearanceScreen.kt` labels it: step 2
+  rewrites both; `KeyboardsTab.kt` in `:app` names `DsDensity.DENSE`.
 - Step 1, three branches of this repository, worktrees in the lab's `.cache/ds-mobile/worktrees/`:
   `density` (also the web half's emitter, tag 1.15.0), `row` (list row, `canFail`, raise and results
   list), `press` (bloom, key button, name switch, `Spinner`, the `IconButton`, `Tag` and `Label`
@@ -120,19 +124,19 @@ use: haptics and timeouts go through Compose's own, the toast through the librar
      text never under 9 dp; a line never under one physical pixel and always whole pixels, which
      `Dp.unscaled` in `DsDensity.kt` does already and a test should pin.
    - **Narrow layouts change shape, not spacing**: by the scaled width, a row's action goes under
-     its text and cells fall to a dropdown. At 125 % a 320 dp phone has 209 dp of layout. The widths
-     where each widget changes are found on the reference app.
+     its text and cells fall to a dropdown. At 125 % a 320 dp phone has 256 dp of layout.
+     `ActionRow` changes below 300 dp of it.
 
    In dp, computed, the line height taken as 1.32:
 
    | percent               | value, note, label | spacing               | target | button | Agent tools line |
    |-----------------------|--------------------|-----------------------|--------|--------|------------------|
-   | 75                    | 11.6, 9.2, 9.7     | 5.25, 10.5, 15.75, 21 | 36     | 36     | 38               |
-   | 80, near dense today  | 12.4, 9.9, 10.3    | 5.6, 11.2, 16.8, 22.4 | 36     | 38     | 41               |
-   | 90, coderote's        | 14.0, 11.1, 11.6   | 6.3, 12.6, 18.9, 25.2 | 40     | 43     | 46               |
-   | 100, normal           | 15.5, 12.3, 12.9   | 7, 14, 21, 28         | 44     | 48     | 51               |
-   | 120, near roomy today | 18.6, 14.8, 15.5   | 8.4, 16.8, 25.2, 33.6 | 53     | 58     | 61               |
-   | 125                   | 19.4, 15.4, 16.1   | 8.75, 17.5, 26.25, 35 | 55     | 60     | 63               |
+   | 75                    | 11.9, 9.4, 9.9     | 5.25, 10.5, 15.75, 21 | 36     | 36     | 39               |
+   | 80, dense before      | 12.7, 10.1, 10.6   | 5.6, 11.2, 16.8, 22.4 | 36     | 38     | 41               |
+   | 90, coderote's        | 14.3, 11.3, 11.9   | 6.3, 12.6, 18.9, 25.2 | 40     | 43     | 46               |
+   | 100, normal           | 15.9, 12.6, 13.2   | 7, 14, 21, 28         | 44     | 48     | 52               |
+   | 115, near roomy       | 18.3, 14.5, 15.2   | 8.05, 16.1, 24.15, 32.2 | 51   | 55     | 59               |
+   | 125                   | 19.9, 15.8, 16.5   | 8.75, 17.5, 26.25, 35 | 55     | 60     | 65               |
 
    - `DsDensity` stops being an enum: the percent gives the factor. The button grows in proportion,
      where today it has a scale of its own (40, 48, 56).
