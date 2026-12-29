@@ -42,7 +42,6 @@ import ds.widgets.ButtonKind
 import ds.widgets.CheckRow
 import ds.widgets.Group
 import ds.widgets.IconButton
-import ds.widgets.Knob
 import ds.widgets.Screen
 import ds.widgets.Select
 import kotlin.test.Test
@@ -132,7 +131,7 @@ class ScreenTest {
     }
 
     @Test
-    fun aGroupsRowsShareAHeightAndTakeTheTapAllOverIt() = DENSITIES.forEach { density ->
+    fun aGroupsRowsKeepTheirHeightsAndTakeTheTapAllOverThem() = DENSITIES.forEach { density ->
         stage(density = density, content = {
             Group("What") {
                 CheckRow("Wi-Fi", true, "checkrow_wi_fi", Modifier.testTag("short")) {}
@@ -140,20 +139,13 @@ class ScreenTest {
                 CheckRow("Deduplicate", true, "checkrow_deduplicate", Modifier.testTag("hinted"), "Once.") {}
             }
         }) {
-            assertEquals(1, listOf("short", "wrapped", "hinted").map { box(it).height }.distinct().size, "$density")
-            val toggles = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)).fetchSemanticsNodes().map { it.size.height }
-            assertEquals(1, toggles.distinct().size, "$density: a target shorter than its row, $toggles")
+            val rows = listOf("short", "wrapped", "hinted").map { box(it) }
+            val (short, wrapped, hinted) = rows.map { it.height }
+            assertTrue(wrapped > short && wrapped > hinted, "$density: one that wraps raises the rest, $rows")
+            val toggles = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)).fetchSemanticsNodes().map { it.boundsInRoot }
+            assertEquals(rows, toggles, "$density: a target shorter than its row")
+            rows.zipWithNext { a, b -> assertEquals(a.bottom, b.top, "$density: between two rows a tap finds neither") }
         }
-    }
-
-    @Test
-    fun aGroupEvensRowsHoldingASelect() = DENSITIES.forEach { density ->
-        stage(density = density, content = {
-            Group("What") {
-                Knob("Scheme", Modifier.testTag("cells"), canFail = false) { Select(Samples.cells[1], "Dark", { it }, "select", Modifier.fillMaxWidth()) {} }
-                Knob("Month", Modifier.testTag("dropdown"), Samples.about.long, canFail = false) { Select(Samples.months, "April", { it }, "select", Modifier.fillMaxWidth()) {} }
-            }
-        }) { assertEquals(box("cells").height, box("dropdown").height, "$density") }
     }
 
     /** A rotation starts the activity again, with nothing but what was saved. */
@@ -168,7 +160,13 @@ class ScreenTest {
                 mainClock.advanceTimeBy(SETTLE_MS)
             }
             val look = LOOKS.last()
-            listOf("look", "look-${look.theme.meta.name}-${look.scheme}", "density", "density-75", "INPUTS").forEach { tap(it) }
+            listOf("look" to "look-${look.theme.meta.name}-${look.scheme}", "density" to "density-75").forEach { (box, option) ->
+                tap(box)
+                // The list shows three and a half.
+                reach(option)
+                tap(option)
+            }
+            tap("INPUTS")
             val saved = registry.performSave()
             up = false
             mainClock.advanceTimeBy(SETTLE_MS)

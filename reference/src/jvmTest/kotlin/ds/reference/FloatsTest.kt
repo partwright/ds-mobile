@@ -48,8 +48,9 @@ class FloatsTest {
                 onDispose { owner.navigationEventDispatcher.removeInput(back) }
             }
             Column {
-                Hint(TEXT, "deduplicate_hint")
+                // Above the mark, where its card never stands.
                 CheckRow("Deduplicate", true, "checkrow_deduplicate") { flips++ }
+                Hint(TEXT, "deduplicate_hint")
             }
         }) {
             val mark = onNodeWithContentDescription("What it means")

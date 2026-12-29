@@ -87,7 +87,7 @@ fun <T> Tabs(
  * [Tabs] whose [page]s a finger also swipes between; under the strip each is as high as its own rows. The
  * app holds [selected]: [onPick] is asked for a tap and for a swipe once it settles, and both report
  * [event]. A page off the screen leaves the composition; what it saves with `rememberSaveable` stays.
- * It does not answer a parent's `IntrinsicSize`.
+ * A parent that asks for its `IntrinsicSize` hears the strip and two rows: no page is composed to be asked.
  */
 @Composable
 fun <T> TabPager(
@@ -112,5 +112,5 @@ fun <T> TabPager(
     LaunchedEffect(at) { if (pager.settledPage != at) pager.animateScrollToPage(at) }
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { swiped(it) } }
     Tabs(options, selected, label, event, tag = tag, onPick = onPick)
-    HorizontalPager(pager, verticalAlignment = Alignment.Top, key = { it }) { i -> Column(Modifier.fillMaxWidth()) { page(options[i]) } }
+    HorizontalPager(pager, Modifier.then(Asked(CONTROL, CONTROL, BODY_MIN)), verticalAlignment = Alignment.Top, key = { it }) { i -> Column(Modifier.fillMaxWidth()) { page(options[i]) } }
 }

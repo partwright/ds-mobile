@@ -117,6 +117,10 @@ val ROWS: List<Specimen> = listOf(
             }) {}
         }
     },
+    Specimen("MenuAction", Section.ROWS) {
+        MenuAction("Refresh list", "menuaction") {}
+        MenuAction("Refreshing", "menuaction", busy = true) {}
+    },
     Specimen("ManyRow", Section.ROWS) {
         var spoken by remember { mutableStateOf(Samples.months.take(1)) }
         ManyRow("Months", Samples.months, spoken, { it }, "manyrow", description = Samples.about.expected) {

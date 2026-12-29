@@ -30,7 +30,9 @@ import ds.widgets.Hint
 import ds.widgets.IconButton
 import ds.widgets.KeyState
 import ds.widgets.KeyTone
+import ds.widgets.LinkRow
 import ds.widgets.Select
+import ds.widgets.SelectRow
 import ds.widgets.Tabs
 import ds.widgets.Tag
 import ds.widgets.Textarea
@@ -99,7 +101,7 @@ class ColourTest {
         }
     }
 
-    /** The inversion shows on every row and button of text in every look, and what it says stays readable under it. */
+    /** The inversion shows on every button of text, cell and tab in every look, and what it says stays readable under it. */
     @Test
     fun aPressInvertsAndStaysReadable() = LOOKS.forEach { look ->
         stage(look, content = {
@@ -107,12 +109,11 @@ class ColourTest {
                 ButtonKind.entries.forEach { Button("Install", "button_install", Modifier.testTag(it.name), kind = it) {} }
                 Button("Install", "button_install", Modifier.testTag("DISABLED"), enabled = false, whyDisabled = "Later") {}
                 Hint("Once.", "hint", Modifier.testTag("Hint"))
-                CheckRow("Wi-Fi", true, "checkrow_wi_fi", Modifier.testTag("CheckRow")) {}
                 Select(listOf("Light", "Dark"), "Light", { it }, "select", tag = { "cell-$it" }) {}
                 Tabs(listOf("General", "About"), "General", { it }, "tabs") {}
             }
         }) {
-            val tags = ButtonKind.entries.map { it.name } + listOf("DISABLED", "CheckRow", "cell-Light", "cell-Dark", "General", "About")
+            val tags = ButtonKind.entries.map { it.name } + listOf("DISABLED", "cell-Light", "cell-Dark", "General", "About")
             tags.forEach { tag ->
                 val node = onNodeWithTag(tag)
                 val rest = node.colours()
@@ -127,6 +128,33 @@ class ColourTest {
                 assertTrue(shows >= EDGE, "${look.label}: $tag, the press shows at $shows")
                 assertTrue(reads >= TEXT, "${look.label}: $tag, pressed words read at $reads")
                 assertTrue(node.colours().ground == rest.ground, "${look.label}: $tag stayed inverted")
+            }
+        }
+    }
+
+    /** A row blooms as an icon does, with no hold of its own, and goes back to its ground. */
+    @Test
+    fun aRowBloomsAndStaysReadable() = LOOKS.forEach { look ->
+        stage(look, content = {
+            Column {
+                CheckRow("Wi-Fi", true, "checkrow_wi_fi", Modifier.testTag("CheckRow")) {}
+                LinkRow("Tools", "linkrow", Modifier.testTag("LinkRow")) {}
+                SelectRow("Month", Samples.months, "April", { it }, "selectrow", Modifier.testTag("SelectRow")) {}
+            }
+        }) {
+            listOf("CheckRow", "LinkRow", "SelectRow").forEach { tag ->
+                val node = onNodeWithTag(tag)
+                val rest = node.colours()
+                node.performTouchInput { down(center) }
+                mainClock.advanceTimeBy(GROWN_MS)
+                val pressed = node.colours()
+                // Off the row before it lifts: a tap would open the list.
+                node.performTouchInput { moveTo(Offset(centerX, height * 4f)); up() }
+                mainClock.advanceTimeBy(SETTLE_MS)
+                val press = apart(rest.ground, pressed.ground)
+                assertTrue(press >= SEEN * 2, "${look.label}: $tag, the press moves the ground $press")
+                assertTrue(ratio(pressed.ground, pressed.words) >= TEXT, "${look.label}: $tag, pressed words read at ${ratio(pressed.ground, pressed.words)}")
+                assertEquals(rest.ground, node.colours().ground, "${look.label}: $tag stayed pressed")
             }
         }
     }
@@ -292,10 +320,10 @@ class ColourTest {
     /** The list opens under the finger that asked for it, which must not mark its first row. */
     @Test
     fun anOpenedDropdownShowsNoPress() {
-        stage(content = { Select(Samples.months, Samples.months.last(), { it }, "select", Modifier.testTag("months")) {} }) {
+        stage(content = { Select(Samples.months, "February", { it }, "select", Modifier.testTag("months")) {} }) {
             onNodeWithTag("months").performClick()
             mainClock.advanceTimeBy(SETTLE_MS)
-            assertEquals(onNodeWithTag("February").colours().ground, onNodeWithTag("January").colours().ground)
+            assertEquals(onNodeWithTag("March").colours().ground, onNodeWithTag("January").colours().ground)
         }
     }
 

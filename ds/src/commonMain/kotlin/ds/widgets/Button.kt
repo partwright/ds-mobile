@@ -143,11 +143,12 @@ internal fun BoxScope.Busy(color: Color) = Box(Modifier.matchParentSize(), conte
 
 /**
  * An action's place once it needs doing no more: an ok [Tag] in a box sized like the button,
- * [reserve] included, so the button's words there keep its box.
+ * [reserve] and a row's one width included, so the button's words there keep its box.
  */
 @Composable
 fun Settled(text: String, modifier: Modifier = Modifier, reserve: List<String> = emptyList()) {
-    Box(modifier.height(SIDE).widthIn(min = SIDE), contentAlignment = Alignment.Center) {
+    val inRow = LocalInRow.current
+    Box(modifier.height(if (inRow) KNOB_HIGH else SIDE).widthIn(min = if (inRow) KNOB else SIDE), contentAlignment = Alignment.Center) {
         Room(reserve + text, Ds.type.value, Modifier.padding(horizontal = Ds.space.space2))
         TagWord(text, Tone.OK, Modifier, emptyList(), maxLines = 1)
     }

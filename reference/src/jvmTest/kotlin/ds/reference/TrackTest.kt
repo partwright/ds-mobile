@@ -186,7 +186,7 @@ class TrackTest {
             Tabs(listOf("General", "About"), "General", { it }, "page") { ran() }
             SelectRow("Size", listOf("XS", "XL"), "XS", { it }, "row") { ran() }
             SelectRow("Colour", listOf("Red", "Green", "Blue", "Black"), "Red", { it }, "menu", Modifier.testTag("menu"), footer = {
-                MenuAction("Refresh", "menu_refresh") { ran() }
+                MenuAction("Refresh", "menu_refresh", Modifier.testTag("Refresh")) { ran() }
             }) { ran() }
             ManyRow("Days", listOf("Mon", "Tue"), listOf("Mon"), { it }, "many", Modifier.testTag("many")) { ran() }
         }
@@ -383,7 +383,7 @@ class TrackTest {
                 Select(options, options[0], { it }, "cells", tag = { "cell-${options.indexOf(it)}" }) {}
                 Select(many, many[0], { it }, "dropdown", Modifier.testTag("dropdown"), tag = { "option-${many.indexOf(it)}" }) {}
                 Tabs(options, options[0], { it }, "tabs", tag = { "tab-${options.indexOf(it)}" }) {}
-                CheckRow(MARKER, false, "check", Modifier.testTag("check"), MARKER) {}
+                CheckRow(MARKER, false, "check", Modifier.testTag("check"), MARKER, hint = { Hint(MARKER, "check_hint", Modifier.testTag("mark"), MARKER) }) {}
                 Button(MARKER, "button", Modifier.testTag("button")) {}
                 Button(MARKER, "button", Modifier.testTag("off"), enabled = false, whyDisabled = MARKER) {}
                 IconButton(Icons.share, MARKER, "icon", Modifier.testTag("icon"), MARKER) {}
@@ -396,19 +396,16 @@ class TrackTest {
             }
         }) {
             listOf("name", "secret", "notes").forEach { type(it, MARKER) }
-            listOf("cell-1", "dropdown", "option-1", "tab-1", "check", "button", "off", "icon", "key", "link", "fold", "hits-1").forEach {
+            listOf("cell-1", "dropdown", "option-1", "tab-1", "check", "mark", "button", "off", "icon", "key", "link", "fold", "hits-1").forEach {
                 tap(it)
                 mainClock.advanceTimeBy(SETTLE_MS)
             }
             onNodeWithContentDescription("leave").performClick()
-            onNodeWithContentDescription(HINT).performClick()
-            mainClock.advanceTimeBy(SETTLE_MS)
-            // Not a tap: the first card is open, and a tap would only close it.
             onNodeWithTag("hint").performSemanticsAction(SemanticsActions.OnClick)
             mainClock.advanceTimeBy(SETTLE_MS)
         }
         val said = log.map { (it as Pair<*, *>).first }.toSet()
-        assertEquals(setOf<Any?>("name", "secret", "notes", "cells", "dropdown", "tabs", "check", "button", "icon", "key", "link", "fold", "hits", "back", "hint"), said)
+        assertEquals(setOf<Any?>("name", "secret", "notes", "cells", "dropdown", "tabs", "check", "check_hint", "button", "icon", "key", "link", "fold", "hits", "back", "hint"), said)
         assertTrue(log.none { MARKER in it.toString() }, "$log")
     }
 

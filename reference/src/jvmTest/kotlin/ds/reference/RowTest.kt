@@ -211,13 +211,14 @@ class RowTest {
         }
     }
 
+    /** The words long enough that no row stands at its least height. */
     @Test
     fun anActionThatCannotFailKeepsNoLineAndItsDetailsStillShow() {
         var error by mutableStateOf<String?>(null)
         stage(content = {
             Column {
-                Box(Modifier.testTag("kept")) { ActionRow("Name", "Why", canFail = true) {} }
-                Box(Modifier.testTag("plain")) { ActionRow("Name", "Why", canFail = false, error = error) {} }
+                Box(Modifier.testTag("kept")) { ActionRow("Name", Samples.why.long, canFail = true) {} }
+                Box(Modifier.testTag("plain")) { ActionRow("Name", Samples.why.long, canFail = false, error = error) {} }
                 ActionRow("Name", "Why", canFail = false, details = { BasicText("details", Modifier.testTag("details")) }) {}
                 BasicText("Why", Modifier.testTag("micro"), style = Ds.type.micro)
             }

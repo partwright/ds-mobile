@@ -307,7 +307,8 @@ fun Stepper(value: Int, range: IntRange, event: String, modifier: Modifier = Mod
         Box(Modifier.width(hairline).fillMaxHeight().background(edge))
         // One width for every row's control, so the number has what the signs leave it.
         val room = if (inRow) Modifier.weight(1f) else Modifier.widthIn(min = STEPPER_VALUE).padding(horizontal = Ds.space.space1)
-        Box(room, contentAlignment = Alignment.Center) {
+        // One stop for a screen reader, of a size no number changes.
+        Box(room.semantics(mergeDescendants = true) {}, contentAlignment = Alignment.Center) {
             Steady(label(value), Ds.type.value, reserve = if (inRow) emptyList() else listOf(label(range.first), label(range.last)))
         }
         Box(Modifier.width(hairline).fillMaxHeight().background(edge))

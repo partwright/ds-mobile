@@ -20,9 +20,10 @@ web half's philosophy](../../ds-web/docs/philosophy.md).
 - **A note is two lines at most** (`NOTE_LINES`), an error whole. The "?" that ends it is inline
   content the size of a letter with a target of its own round it, so it moves no line.
 - **A row is at least 1.2 targets high** (`ROW`), which holds a name and a line under it, or a name
-  and a control: rows are even until one wraps. A `Tag` there takes the height of plain words, so a
-  note that turns into a warning moves nothing; a note that comes and goes does, so give the row one
-  always.
+  and a control: rows are even until one wraps. The control is 0.8 of a target, and the rest of its
+  target is the row's air, through Compose's minimum touch target. A `Tag` there takes the height of
+  plain words, so a note that turns into a warning moves nothing; a note that comes and goes does,
+  so give the row one always.
 - **One `Folds` a screen**: the row that opens shuts the other, and its controls leave the
   composition. A long one shut above pulls the tapped row up; if that takes it off the screen, it
   scrolls back.
@@ -31,7 +32,7 @@ web half's philosophy](../../ds-web/docs/philosophy.md).
   is `surfaceHover`: on `raised` muted words fall to 4.1:1 in Catppuccin's dark.
 - **Every widget answers `IntrinsicSize`**, so none subcomposes in a parent's sight: `Knob` and
   `Screen` measure in plain layouts, and `Select`, which composes only what fits, answers from the
-  widths of its options.
+  widths of its options. `TabPager`'s pages are the exception: it answers two rows for them.
 - **Why a button is off is its state description**, not an action: Android runs no semantics action
   on a disabled node.
 - **The buttons are cut to one measure**, `DsDensity.button`: 48 dp at 100 %, growing with the

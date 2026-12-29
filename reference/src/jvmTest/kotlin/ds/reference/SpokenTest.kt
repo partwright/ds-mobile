@@ -112,7 +112,7 @@ class SpokenTest {
                 Progress(null, Modifier.testTag("unknown"))
                 Field("x", {}, "field", Modifier.testTag("field"), error = "Too short.")
                 CheckRow("Off", true, "checkrow_off", Modifier.testTag("check-off"), enabled = false) {}
-                CheckRow("Deduplicate", true, "checkrow_deduplicate", description = "Once.") {}
+                CheckRow("Deduplicate", true, "checkrow_deduplicate", description = "Once.", hint = { Hint("More.", "deduplicate_hint") }) {}
                 Select(listOf("S", "M"), "S", { it }, "select", enabled = false) {}
                 Select(Samples.months, Samples.months[0], { it }, "select", enabled = false) {}
                 Group("What") { CheckRow("Wi-Fi", true, "checkrow_wi_fi") {} }

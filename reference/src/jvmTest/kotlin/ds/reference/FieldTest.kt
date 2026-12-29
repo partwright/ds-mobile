@@ -74,7 +74,11 @@ class FieldTest {
                 }
             }) {
                 val edge = if (error == null) look.palette.muted else look.palette.danger
-                controls.forEach { assertEquals(setOf(edge), onNodeWithTag(it).edge(look.palette.bg).toSet(), "${look.label}: $it, $error") }
+                controls.forEach {
+                    // A dropdown's own ground follows its edge.
+                    val drawn = if (it == "dropdown") setOf(edge, look.palette.raised) else setOf(edge)
+                    assertEquals(drawn, onNodeWithTag(it).edge(look.palette.bg).toSet(), "${look.label}: $it, $error")
+                }
             }
         }
     }

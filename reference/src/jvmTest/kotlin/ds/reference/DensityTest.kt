@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -26,6 +30,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -43,6 +49,8 @@ import ds.widgets.Knob
 import ds.widgets.Rule
 import ds.widgets.ICON_SQUARE
 import ds.widgets.Select
+import ds.widgets.SelectRow
+import ds.widgets.StepRow
 import ds.widgets.TopBar
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -59,14 +67,41 @@ class DensityTest {
         val problems = DENSITIES.flatMap { density ->
             Section.entries.flatMap { group ->
                 val small = mutableListOf<String>()
-                stage(density = density, content = { Gallery(LOOKS.first().theme, LOOKS.first().scheme, group, density = density) }) {
+                // Scrolled, as a long section is higher than the stage.
+                stage(density = density, content = { Gallery(LOOKS.first().theme, LOOKS.first().scheme, group, Modifier.verticalScroll(rememberScrollState()), density) }) {
                     val least = LEAST_TARGET * SCALE - 1
-                    tapped().filter { it.size.height < least || it.size.width < least }.forEach { small += "$density $group: ${it.size} px, ${it.config}" }
+                    val tapped = tapped()
+                    tapped.filter { it.size.height < least || it.size.width < least }.filterNot { inline(it) || airy(it, tapped) }
+                        .forEach { small += "$density $group: ${it.size} px, ${it.config}" }
                 }
                 small
             }
         }
         if (problems.isNotEmpty()) fail(problems.joinToString("\n"))
+    }
+
+    /** A control in a row is lower than a target, and the row's air above and below it is its own. */
+    @Test
+    fun aRowsControlTakesTheTapInItsAir() = DENSITIES.forEach { density ->
+        val events = mutableListOf<String>()
+        stage(density = density, track = { event, _ -> events += event }, content = {
+            Column {
+                SelectRow("Size", listOf("S", "M"), "S", { it }, "cell") {}
+                StepRow("Count", 1, 0..3, "step") {}
+                ActionRow("Sync", "Once.", canFail = false) { Button("Go", "button", Modifier.testTag("button")) {} }
+            }
+        }) {
+            val taps = listOf("M", "step_up", "button")
+            val out = LEAST_TARGET * SCALE / 2 - SCALE
+            taps.forEach { tag ->
+                val at = onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.center
+                listOf(-out, out).forEach { y ->
+                    onNodeWithTag(STAGE).performTouchInput { click(Offset(at.x, at.y + y)) }
+                    mainClock.advanceTimeBy(SETTLE_MS)
+                }
+            }
+            assertEquals(listOf("cell", "cell", "step", "step", "button", "button"), events, "$density")
+        }
     }
 
     @Test
@@ -246,6 +281,18 @@ class DensityTest {
         SemanticsMatcher("takes a tap") { it.config.getOrNull(SemanticsActions.OnClick) != null },
     ).fetchSemanticsNodes()
 
+    /** A link in a sentence is as high as its line. The key is the library's own, internal to it. */
+    private fun inline(node: SemanticsNode) = node.config.any { it.key.name == "LinkTestMarker" }
+
+    /** A row's control, [KNOB_HIGH_SHARE] of a target, with nothing else to tap in the rest of it. */
+    private fun airy(node: SemanticsNode, tapped: List<SemanticsNode>): Boolean {
+        val least = LEAST_TARGET * SCALE
+        if (node.size.height < least * KNOB_HIGH_SHARE - 1 || node.size.width < least * KNOB_HIGH_SHARE - 1) return false
+        val box = node.boundsInRoot
+        val target = Rect(box.center, maxOf(least, box.height) / 2 - 1).let { Rect(minOf(it.left, box.left + 1), it.top, maxOf(it.right, box.right - 1), it.bottom) }
+        return tapped.none { it.id != node.id && it.boundsInRoot.overlaps(target) }
+    }
+
     @Composable
     private fun Seen(name: String, into: MutableMap<String, Float>) {
         into[name] = LocalDensity.current.density
@@ -255,6 +302,10 @@ class DensityTest {
         const val SCALE = 2f
         const val LEAST_TEXT = 9f
         const val LEAST_TARGET = 36f
+
+        // The library's, private to it.
+        const val KNOB_HIGH_SHARE = 0.8f
+
         // The library's CELL, internal to it.
         const val CELL_DP = 77f
         val FOUR = listOf("Restore", "Share", "Bookmarked", "Delete")

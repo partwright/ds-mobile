@@ -144,7 +144,7 @@ abstract class Goldens {
             act()
             image = onNodeWithTag(ROOT).captureToImage().toAwtImage()
         }
-        return image!!
+        return image!!.also { check(it.height < HEIGHT_PX) { "a shot is cut at $HEIGHT_PX px" } }
     }
 
     /** The share of pixels with any channel apart by more than antialiasing moves one. */
@@ -162,8 +162,8 @@ abstract class Goldens {
     private companion object {
         const val ROOT = "gallery"
         const val SCALE = 2f
-        // Taller than any group.
-        const val HEIGHT_PX = 12_000
+        // Taller than any group, which `capture` checks.
+        const val HEIGHT_PX = 16_000
         // Past every state change's tween.
         const val SETTLE_MS = 1000L
 
