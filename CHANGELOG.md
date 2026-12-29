@@ -1,6 +1,6 @@
 # ds-mobile
 
-## Unreleased
+## 0.11.0 - 2026-12-29
 
 A row blooms under the finger, a choice of a few is a row of its own, and nothing holds an empty
 line.
@@ -16,6 +16,7 @@ line.
   and is lower than one that stands alone.
 - A dropdown has a ground as well as an edge; its options have no lines between them.
 - `RowIcons`: the bare icon buttons at a row's end.
+- `Settled` in an `ActionRow` has the width and height of the button it replaces there.
 - `TabPager`: `Tabs` with their pages, tapped or swiped.
 - `Hint` is a "?" that ends the line it explains, and unfolds its words under the row; alone it
   still opens a card. `HintLine`: a line of a screen's words that ends in one.

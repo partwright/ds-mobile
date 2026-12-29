@@ -7,7 +7,7 @@ plugins {
 
 // The coordinates an app's includeBuild substitutes.
 group = "ink.partwright"
-version = "0.10.2"
+version = "0.11.0"
 
 // The web half's emitter, from the checkout scripts/vendor-ds.sh put at vendor/design-system: the
 // only code naming a token. Reruns when the web half's themes or schema change. An app's copy has no
