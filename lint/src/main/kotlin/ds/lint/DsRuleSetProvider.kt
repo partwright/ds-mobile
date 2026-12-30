@@ -9,5 +9,8 @@ class DsRuleSetProvider : RuleSetProvider {
     override val ruleSetId: String = "ds"
 
     override fun instance(config: Config): RuleSet =
-        RuleSet(ruleSetId, listOf(NoColorLiteral(config), NoUnitLiteral(config), NoMaterialImport(config), IconWordFits(config)))
+        RuleSet(
+            ruleSetId,
+            listOf(NoColorLiteral(config), NoUnitLiteral(config), NoMaterialImport(config), IconWordFits(config), RemoveIsABin(config)),
+        )
 }

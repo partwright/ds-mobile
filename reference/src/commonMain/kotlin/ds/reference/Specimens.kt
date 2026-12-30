@@ -285,6 +285,8 @@ val SPECIMENS: List<Specimen> = listOf(
             gone = false
         }
         Side {
+            // The kind and its words in one box, as the yes to a question has them; an app's delete is a bin.
+            @Suppress("RemoveIsABin")
             Button(
                 if (gone) "Undo" else "Delete",
                 "button",

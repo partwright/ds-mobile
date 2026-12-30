@@ -11,6 +11,7 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtConstantExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtImportDirective
+import org.jetbrains.kotlin.psi.KtLambdaArgument
 import org.jetbrains.kotlin.psi.KtPrefixExpression
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
@@ -62,6 +63,27 @@ class NoMaterialImport(config: Config = Config.empty) : Rule(config) {
         if (path.startsWith("androidx.compose.material")) {
             report(CodeSmell(issue, Entity.from(importDirective), "$path: Material is outside the style"))
         }
+    }
+}
+
+/**
+ * What removes is a bin: a text `Button` of `ButtonKind.DANGER` takes the main action's room. The yes to
+ * a question is spelled out, under a `@Suppress` that says so.
+ */
+class RemoveIsABin(config: Config = Config.empty) : Rule(config) {
+    override val issue = Issue(javaClass.simpleName, Severity.Style, "What removes is a bin, an IconButton, not a button of text.", Debt.FIVE_MINS)
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        if (expression.calleeExpression?.text != "Button") return
+        // By the value, not the argument's name: the kind may be passed by place or chosen by an `if`.
+        if (expression.valueArguments.any { it !is KtLambdaArgument && DANGER.containsMatchIn(it.text) }) {
+            report(CodeSmell(issue, Entity.from(expression), "Button of ButtonKind.DANGER: use an IconButton with a bin"))
+        }
+    }
+
+    private companion object {
+        val DANGER = Regex("\\bButtonKind\\.DANGER\\b")
     }
 }
 
