@@ -1,5 +1,13 @@
 # ds-mobile
 
+## 0.12.0 - 2026-12-30
+
+What removes is a bin: a consumer's red text buttons fail its lint.
+
+- The lint's `RemoveIsABin` fails a `Button` of `ButtonKind.DANGER`: use an `IconButton`. The yes to
+  a question keeps its words under `@Suppress("RemoveIsABin")`. Turn it on in the app's detekt
+  config.
+
 ## 0.11.0 - 2026-12-29
 
 A row blooms under the finger, a choice of a few is a row of its own, and nothing holds an empty

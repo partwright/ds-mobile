@@ -4,7 +4,7 @@ plugins {
 
 // The consumer lint: detekt rules an app adds with detektPlugins(project(":lint")) through includeBuild.
 group = "ink.partwright"
-version = "0.11.0"
+version = "0.12.0"
 
 dependencies {
     compileOnly(libs.detekt.api)
